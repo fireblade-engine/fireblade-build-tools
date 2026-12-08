@@ -1,6 +1,5 @@
 import ArgumentParser
 import Foundation
-import System
 
 extension FirebladeEditorSupportTool {
     /// Describes every `@Component` of the game sources and every type the editor support sources conform to
@@ -17,6 +16,15 @@ extension FirebladeEditorSupportTool {
         @Option(name: .customLong("editor-support-source"), help: "A Swift source file of the editor support target. Repeat for every file.")
         var editorSupportSources: [String] = []
 
+        @Option(name: .customLong("game-source-list"), help: "A file listing Swift source files of the game target, one path per line.")
+        var gameSourceList: String?
+
+        @Option(
+            name: .customLong("editor-support-source-list"),
+            help: "A file listing Swift source files of the editor support target, one path per line."
+        )
+        var editorSupportSourceList: String?
+
         @Option(name: .customLong("import"), help: "A module the generated file imports. Repeat for every module.")
         var imports: [String] = []
 
@@ -27,7 +35,10 @@ extension FirebladeEditorSupportTool {
         var output: String
 
         func run() throws {
-            let scan = try EditorSupportSourceScan(gameSources: Self.read(gameSources), editorSupportSources: Self.read(editorSupportSources))
+            let scan = try EditorSupportSourceScan(
+                gameSources: Self.read(gameSources + Self.paths(listedIn: gameSourceList)),
+                editorSupportSources: Self.read(editorSupportSources + Self.paths(listedIn: editorSupportSourceList))
+            )
             do {
                 let source = try EditorDescriptionEmitter(imports: imports, isRetroactive: retroactive).emit(
                     components: scan.declarations.filter(\.isComponent),
@@ -37,7 +48,7 @@ extension FirebladeEditorSupportTool {
                 try source.write(toFile: output, atomically: true, encoding: .utf8)
             } catch let failure as EditorSupportDiagnostics {
                 for diagnostic in failure.diagnostics {
-                    try FileDescriptor.standardError.writeAll(Array("\(diagnostic)\n".utf8))
+                    FileHandle.standardError.write(Data("\(diagnostic)\n".utf8))
                 }
                 throw ExitCode.failure
             }
@@ -45,6 +56,14 @@ extension FirebladeEditorSupportTool {
 
         private static func read(_ paths: [String]) throws -> [EditorSupportSourceFile] {
             try paths.map { try EditorSupportSourceFile(path: $0, text: String(contentsOfFile: $0, encoding: .utf8)) }
+        }
+
+        /// The paths in the list file `list`, one per line; none without a list.
+        private static func paths(listedIn list: String?) throws -> [String] {
+            guard let list else { return [] }
+            return try String(contentsOfFile: list, encoding: .utf8)
+                .split(whereSeparator: \.isNewline)
+                .map(String.init)
         }
     }
 }
