@@ -1,5 +1,6 @@
 import ArgumentParser
 import Foundation
+import SystemPackage
 
 extension FirebladeEditorSupportTool {
     /// Describes every `@Component` of the game sources and every type the editor support sources conform to
@@ -48,7 +49,7 @@ extension FirebladeEditorSupportTool {
                 try source.write(toFile: output, atomically: true, encoding: .utf8)
             } catch let failure as EditorSupportDiagnostics {
                 for diagnostic in failure.diagnostics {
-                    FileHandle.standardError.write(Data("\(diagnostic)\n".utf8))
+                    try FileDescriptor.standardError.writeAll(Array("\(diagnostic)\n".utf8))
                 }
                 throw ExitCode.failure
             }

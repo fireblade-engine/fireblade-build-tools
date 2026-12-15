@@ -1,0 +1,309 @@
+included:
+  - Package.swift
+  - FirebladeEditorSupportTool
+excluded:
+  - .build
+  - "**/.build"
+  - .github
+  - .swiftpm
+  - .vscode
+  - build
+  - Scripts
+  - Dependencies
+  - "**/Dependencies"
+  - "**/Caches"
+  - "**/Tests"
+identifier_name:
+  min_length:
+    warning: 3
+    error: 3
+  excluded:
+    - id
+    - x
+    - y
+    - z
+line_length: 220
+file_length:
+  warning: 600
+  error: 600
+function_body_length:
+  warning: 100
+  error: 100
+function_parameter_count:
+  warning: 8
+  error: 8
+cyclomatic_complexity:
+  warning: 20
+  error: 20
+number_separator:
+  minimum_length: 5
+analyzer_rules:
+  - explicit_self
+  - unused_declaration
+  - unused_import
+opt_in_rules:
+  - number_separator
+  - force_unwrapping
+  - file_name
+  - shorthand_optional_binding
+  - legacy_objc_type
+  - redundant_nil_coalescing
+  - empty_count
+  - empty_string
+  - sorted_imports
+  - no_empty_block
+
+custom_rules:
+  prohibit_production_print:
+    name: "Prohibit Production print()"
+    regex: '\bprint\('
+    match_kinds:
+      - identifier
+    message: "Direct use of print() is prohibited in production code. Use Logging.Logger (swift-log) instead."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+  no_nil_coalescing:
+    name: "Nil Coalescing Prohibition"
+    regex: '\?\?'
+    message: "Avoid or minimize nil coalescing (??). Use explicit guard let, if let, or do-catch handling."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+  prohibit_try_optional:
+    name: "Prohibit try?"
+    regex: '\btry\?'
+    message: "Usage of try? is strictly prohibited. Use explicit do-catch blocks or propagate errors."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+  prohibit_silent_catch:
+    name: "Prohibit Silent Catch Blocks"
+    regex: 'catch\s*\{\s*(?://[^\n]*\s*|\/\*[\s\S]*?\*\/\s*)*\}'
+    message: "Catch blocks that only contain comments or whitespace are strictly prohibited. Every catch block MUST rethrow the error, log via Logger, or return an explicit Result.failure."
+    severity: error
+  prohibit_legacy_ns_apis:
+    name: "Prohibit Legacy NS* APIs"
+    regex: '\bNS[A-Z]\w*\b'
+    message: "Legacy Objective-C NS* APIs are strictly prohibited. Use native Swift types (String, Array, Dictionary, Data, FileManager, Regex, etc.) instead."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+    excluded:
+      - ".*CocoaWindowDecoration\\.swift$"
+  prohibit_foundation_filehandle:
+    name: "Prohibit Foundation FileHandle"
+    regex: '\bFileHandle\.(standardError|standardOutput|standardInput|forReadingFrom|forWritingTo|forUpdating)\b'
+    message: "Foundation FileHandle is prohibited due to Objective-C bridging and exception risks. Use Apple's pure Swift System.FileDescriptor (import System) instead."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+  prohibit_underscore_discards:
+    name: "Prohibit Underscore Discards"
+    regex: '_\s*='
+    message: "Discarding variables or return values with '_ =' is strictly prohibited. Handle/assert the returned value or mark the function with @discardableResult if appropriate."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+      - Examples
+  prohibit_custom_main_entry_points:
+    name: "Prohibit Custom main() Entry Points"
+    regex: 'static\s+func\s+main\b'
+    message: "Custom static func main() is strictly prohibited outside of Fireblade/Sources/Application/ApplicationProviding+Main.swift. All Fireblade applications must use Application.main()."
+    severity: error
+    included:
+      - Examples
+  prohibit_manual_commandline_args_inspection:
+    name: "Prohibit Manual CommandLine.arguments Inspection"
+    regex: 'CommandLine\.arguments\.(contains|firstIndex|index|subscript|drop|split)'
+    message: "Manual inspection or string searching on CommandLine.arguments is strictly prohibited. Use swift-argument-parser for option parsing and subcommand dispatching."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+      - Examples
+  prohibit_async_argument_parser_apis:
+    name: "Prohibit Async Argument Parser APIs"
+    regex: '\b(AsyncParsable\w*|asyncParse\w*|AsyncMainProtocol)\b'
+    message: "Async Argument Parser APIs (AsyncParsableCommand, asyncParse, AsyncMainProtocol, etc.) are strictly prohibited. All Fireblade applications and CLI subcommands must conform to ParsableCommand or ParsableArguments and execute synchronously."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+  prohibit_command_type_string_inspection:
+    name: "Prohibit Command Type Name String Inspection"
+    regex: 'String\(describing:\s*type\(of:\s*\w*command\w*\)\)'
+    message: "Inspecting command type names via String(describing: type(of: ...)) is strictly prohibited during command parsing and dispatching. Use protocol conformance (is / as?), strongly typed properties (e.g. executionBehavior), or pattern matching."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+      - Examples
+  prohibit_empty_logger_label:
+    name: "Prohibit Empty Logger Label"
+    regex: '\b(?:Logger|\w*LogHandler)\(\s*label:\s*""\s*\)?'
+    message: "Empty string for logger labels is strictly prohibited. Provide a descriptive, non-empty reverse-DNS subsystem label (e.g. 'org.fireblade.subsystem')."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+      - Examples
+  prohibit_direct_stdio:
+    name: "Prohibit Direct C Stdio Outputs"
+    regex: '\b(fputs|puts|fprintf|fwrite)\('
+    match_kinds:
+      - identifier
+    message: "Direct C stdio output functions (fputs, puts, fprintf, fwrite) are strictly prohibited. Use Logging.Logger (swift-log) instead."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+      - Examples
+  prohibit_system_paths_in_package_manifests:
+    name: "Prohibit System Search Paths in Package.swift"
+    regex: '(/opt/homebrew|/usr/local|/usr/include|/usr/lib|/opt/local|/Library/Frameworks)'
+    message: "System and Homebrew search paths (/opt/homebrew, /usr/local, /usr/include, etc.) are strictly prohibited in Package.swift files. All dependencies must remain self-contained and local under Dependencies/."
+    severity: error
+    included: ".*Package\\.swift$"
+  enforce_main_annotation_executable:
+    name: "Enforce @main Annotation on Executable Applications"
+    regex: '(?<!@main\n)(?<!@main\r\n)^\s*@MainActor\s*\n\s*(public\s+)?(final\s+)?class\b'
+    message: "Executable Application types in Examples must be explicitly annotated with @main on the line preceding @MainActor."
+    severity: error
+    included:
+      - Examples
+  prohibit_system_vulkan_sdk_references:
+    name: "Prohibit System Vulkan SDK References and Paths"
+    regex: 'VULKAN_SDK|VulkanSDK'
+    message: "External Vulkan SDK references and environment variables (VULKAN_SDK) are strictly prohibited. All Vulkan headers, libraries, loaders, and layers come from the swift-vulkan package."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+      - Examples
+      - Projects
+    excluded:
+      - Fireblade/Sources/Resources
+  prohibit_direct_importer_registry_calls:
+    name: "Prohibit Direct Importer Registry Calls"
+    regex: 'ModelImporterRegistry\.shared\.(importModelSync|importModel)'
+    message: "Direct calls to ModelImporterRegistry are strictly prohibited in application code (FR-56, FR-59). Load 3D models exclusively via ResourceManager.shared or ResourceHandle descriptors."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+      - Examples
+      - Projects
+    excluded:
+      - Fireblade/Sources/Resources
+  prohibit_direct_shader_resource_url_init:
+    name: "Prohibit Direct ShaderResource URL Init"
+    regex: 'ShaderResource\(\s*id:.*url:'
+    message: "Direct initialization of ShaderResource with URLs is strictly prohibited in application code (FR-56, FR-57). Register shader packages with ResourceManager.shared and create pipelines using makePipeline(shaderHandles:)."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+      - Examples
+      - Projects
+    excluded:
+      - Fireblade/Sources/Resources
+  prohibit_optional_nil_defaults:
+    name: "Prohibit Optional Nil Default Parameters"
+    regex: ':\s*([A-Za-z0-9_<>?]+)\?\s*=\s*nil|:\s*Optional<[^>]+>\s*=\s*nil'
+    message: "Default nil values for optional parameters (e.g., 'param: Type? = nil') are strictly prohibited. Verify if the parameter should be non-optional. If genuinely optional, use explicit overloads, configuration structs, or require explicit nil at call sites."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+      - Examples
+      - Projects
+  max_logger_label_length:
+    name: "Logger Label Maximum Length Exceeded"
+    regex: '\b(?:Logger|\w*LogHandler)\(\s*label:\s*"([^"]{31,})"'
+    message: "Logger label length exceeds maximum allowed limit of 30 characters. Shorten label string to 30 characters or fewer."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+      - Examples
+      - Projects
+  enforce_logger_label_prefix:
+    name: "Enforce org.fireblade. Logger Label Prefix"
+    regex: '\b(?:Logger|\w*LogHandler)\(\s*label:\s*"(?!org\.fireblade\.)'
+    message: "Logger labels must explicitly start with the 'org.fireblade.' prefix (e.g., 'org.fireblade.engine', 'org.fireblade.res.mat')."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+      - Examples
+      - Projects
+    excluded:
+      - Fireblade/Tests
+  prohibit_bracketed_log_prefixes:
+    name: "Prohibit Bracketed Log Prefixes"
+    regex: '\b(?:logger|messenger\.logger|app\.logger|Self\.logger)\.(?:log|trace|debug|info|notice|warning|error|critical)\s*\([^"]*"\s*\[[^\]]+\]'
+    message: "Bracketed prefixes like '[Vulkan Path Check]', '[PluginManager Debug]', or '[Vulkan Debug]' at the start of log messages are strictly prohibited. The logger label and log level already convey subsystem and severity context."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+      - Examples
+      - Projects
+  prohibit_inline_logger_creation:
+    name: "Prohibit Inline Logger Creation"
+    regex: 'Logger\(\s*label:[^\)]+\)\.(log|trace|debug|info|notice|warning|error|critical)\b'
+    message: "Inline creation of Logger(label: ...).<level>(...) at call sites is strictly prohibited. Declare a single, reusable type-level or instance-level logger property (e.g. 'private let logger = Logger(label: ...)') on the enclosing class/struct instead."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+      - Examples
+      - Projects
+  prohibit_redundant_type_log_prefixes:
+    name: "Prohibit Redundant Type or Step Log Prefixes"
+    regex: '\b(?:logger|messenger\.logger|app\.logger|Self\.logger)\.(?:log|trace|debug|info|notice|warning|error|critical)\s*\([^"]*"\s*(?:[A-Z]\w+:|Step\s+\d+/\d+:)'
+    message: "Type name prefixes (e.g. 'PluginManager:', 'DynamicLibrary:') or step counter prefixes (e.g. 'Step 1/5:') inside log messages are strictly prohibited. The logger label already conveys subsystem context."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+      - Examples
+      - Projects
+  prohibit_escaping_unsafe_pointers:
+    name: "Prohibit Escaping Unsafe Pointers"
+    regex: '\bwithUnsafe(?:BufferPointer|MutableBufferPointer|Bytes|CString)\s*\{\s*(?:(?:\$0\.)?baseAddress|\$0|[^}\n]*=\s*\$0\.baseAddress)\s*\}'
+    message: "Escaping pointers from withUnsafe* closures or assigning $0.baseAddress across closure boundaries creates dangling pointers. Keep all dependent API calls nested within the withUnsafe* closure scope, or use withUnsafeCStringBufferPointer."
+    severity: error
+    included:
+      - Fireblade
+      - Fireforge
+      - Firestorm
+      - Examples
+      - Projects
