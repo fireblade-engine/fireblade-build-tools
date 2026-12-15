@@ -1,6 +1,6 @@
 # Fireblade Editor Support Tool
 
-[![license](https://img.shields.io/badge/license-Apache--2.0-brightgreen.svg)](LICENSE)
+[![license](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
 [![dependency](https://github.com/fireblade-engine/fireblade-editor-support-tool/actions/workflows/dependency.yml/badge.svg)](https://github.com/fireblade-engine/fireblade-editor-support-tool/actions/workflows/dependency.yml)
 [![lint](https://github.com/fireblade-engine/fireblade-editor-support-tool/actions/workflows/lint.yml/badge.svg)](https://github.com/fireblade-engine/fireblade-editor-support-tool/actions/workflows/lint.yml)
 
@@ -72,7 +72,7 @@ Releases are made by the [shared-actions](https://github.com/fireblade-engine/sh
 * A push to `main` runs the release: it builds one executable artifact bundle per host (macOS arm64, Linux x86_64, Windows x86_64) and publishes them as a GitHub release.
 * The version is `MAJOR.MINOR` from the `VERSION` file plus a revision added by the blueprint. Raise `VERSION` for a breaking change of the command line.
 
-The `Scripts/compile-*` scripts build the host binaries for the blueprint. Each bundle contains the repository's `LICENSES/` folder, including `LICENSES/NOTICE`.
+The `Scripts/compile-*` scripts build the host binaries for the blueprint. Each bundle contains the repository's `LICENSES/` folder with the license texts.
 
 ---
 
@@ -109,4 +109,12 @@ The binary lands in `build/FirebladeEditorSupportTool_<Apple|Linux|Windows>/<tri
 
 ## License
 
-Licensed under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution: distributions must include the NOTICE. The license texts of the third-party dependencies ([swift-syntax](https://github.com/swiftlang/swift-syntax), [swift-argument-parser](https://github.com/apple/swift-argument-parser)) are in [LICENSES](LICENSES).
+Licensed under the [MIT License](LICENSE). The license texts of the third-party dependencies ([swift-syntax](https://github.com/swiftlang/swift-syntax), [swift-argument-parser](https://github.com/apple/swift-argument-parser)) are in [LICENSES](LICENSES).
+
+### Complying with the license
+
+The only requirement is to include the license text somewhere in your project or its distribution, for example in an about screen, a credits file or the documentation:
+
+> This product uses the Fireblade Editor Support Tool, available under the following license:
+>
+> *the text of [LICENSE](LICENSE)*
