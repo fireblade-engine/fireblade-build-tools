@@ -13,7 +13,7 @@ import Testing
         let game = directory.appendingPathComponent("Game.swift")
         try "@Component\nstruct Mover {}".write(to: game, atomically: true, encoding: .utf8)
         let captured = directory.appendingPathComponent("stderr.txt")
-        let target = try FileDescriptor.open(captured.path, .writeOnly, options: [.create], permissions: .ownerReadWrite)
+        let target = try FileDescriptor.open(FilePath(captured.path), .writeOnly, options: [.create], permissions: .ownerReadWrite)
         let saved = try FileDescriptor.standardError.duplicate()
         _ = try target.duplicate(as: .standardError)
 
