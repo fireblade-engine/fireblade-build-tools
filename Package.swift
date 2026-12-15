@@ -2,7 +2,21 @@
 import PackageDescription
 
 // BEGIN BINARIES (written by the shared-actions manifest writer; empty on main, filled at release tags)
+#if os(macOS)
+let binaries: [Target] = [
+    .binaryTarget(name: "FirebladeEditorSupportTool_Apple", url: "https://github.com/fireblade-engine/fireblade-editor-support-tool/releases/download/1.0.1/FirebladeEditorSupportTool_Apple.artifactbundle.zip", checksum: "ab67648c9ccf0142ede7c087990326154c77f55c4cec26e05315a1a8db991bbd"),
+]
+#elseif os(Linux)
+let binaries: [Target] = [
+    .binaryTarget(name: "FirebladeEditorSupportTool_Linux", url: "https://github.com/fireblade-engine/fireblade-editor-support-tool/releases/download/1.0.1/FirebladeEditorSupportTool_Linux.artifactbundle.zip", checksum: "a773783867dc39bbaead3183fdd3000ac69e44bb90c07db00a2ec5f178f145a1"),
+]
+#elseif os(Windows)
+let binaries: [Target] = [
+    .binaryTarget(name: "FirebladeEditorSupportTool_Windows", url: "https://github.com/fireblade-engine/fireblade-editor-support-tool/releases/download/1.0.1/FirebladeEditorSupportTool_Windows.artifactbundle.zip", checksum: "7ac1ad606e06508cc801f2c2230cde19f0f7425e892f4895630826dee063eca9"),
+]
+#else
 let binaries: [Target] = []
+#endif
 // END BINARIES
 
 /// The editor support description tool in a package of its own: the only package that compiles swift-syntax from source.
