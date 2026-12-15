@@ -1,0 +1,13 @@
+name: lint
+on:
+  pull_request: { branches: [main] }
+  push: { branches: [main] }
+permissions: { contents: read }
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    # The image pins SwiftLint to the version the engine uses.
+    container: ghcr.io/realm/swiftlint:0.65.1
+    steps:
+      - uses: actions/checkout@v7
+      - run: swiftlint lint --strict
