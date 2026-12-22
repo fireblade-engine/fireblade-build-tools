@@ -5,12 +5,13 @@ import PackageDescription
 let binaries: [Target] = []
 // END BINARIES
 
-/// The editor support description tool in a package of its own: the only package that compiles swift-syntax from source.
-/// The engine downloads the tool as a precompiled artifact bundle from this repo's releases.
+/// The build tools that read Swift sources, in a package of their own: the only package that compiles swift-syntax from
+/// source. The engine downloads each tool as a precompiled artifact bundle from this repo's releases.
 let package = Package(
     name: "FirebladeEditorSupportTool",
     platforms: [.macOS(.v15)],
     products: [
+        .executable(name: "FirebladeComponentTool", targets: ["FirebladeComponentTool"]),
         .executable(name: "FirebladeEditorSupportTool", targets: ["FirebladeEditorSupportTool"])
     ],
     dependencies: [
@@ -25,7 +26,17 @@ let package = Package(
             dependencies: [.product(name: "SystemPackage", package: "swift-system")],
             path: "ToolSupport"
         ),
-        // Runs at game build time, so it is an executable and not part of the engine library.
+        // The tools run at build time, so they are executables and not part of the engine library.
+        .executableTarget(
+            name: "FirebladeComponentTool",
+            dependencies: [
+                "ToolSupport",
+                .product(name: "ArgumentParser", package: "swift-argument-parser"),
+                .product(name: "SwiftParser", package: "swift-syntax"),
+                .product(name: "SwiftSyntax", package: "swift-syntax")
+            ],
+            path: "FirebladeComponentTool"
+        ),
         .executableTarget(
             name: "FirebladeEditorSupportTool",
             dependencies: [
@@ -36,6 +47,11 @@ let package = Package(
                 .product(name: "SystemPackage", package: "swift-system")
             ],
             path: "FirebladeEditorSupportTool"
+        ),
+        .testTarget(
+            name: "FirebladeComponentToolTests",
+            dependencies: ["FirebladeComponentTool", "ToolSupport"],
+            path: "Tests/FirebladeComponentToolTests"
         ),
         .testTarget(
             name: "FirebladeEditorSupportToolTests",
