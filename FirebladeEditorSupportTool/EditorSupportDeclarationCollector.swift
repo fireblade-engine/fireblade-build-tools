@@ -1,5 +1,6 @@
 import SwiftParser
 import SwiftSyntax
+import ToolSupport
 
 /// Walks one parsed file and records its type declarations and empty `EditorRepresentable` conformances.
 final class EditorSupportDeclarationCollector: SyntaxVisitor {
@@ -12,13 +13,13 @@ final class EditorSupportDeclarationCollector: SyntaxVisitor {
     private let file: String
     private let converter: SourceLocationConverter
 
-    private init(file: EditorSupportSourceFile, tree: SourceFileSyntax) {
+    private init(file: SwiftSourceFile, tree: SourceFileSyntax) {
         self.file = file.path
         converter = SourceLocationConverter(fileName: file.path, tree: tree)
         super.init(viewMode: .sourceAccurate)
     }
 
-    static func collect(_ file: EditorSupportSourceFile) -> EditorSupportDeclarationCollector {
+    static func collect(_ file: SwiftSourceFile) -> EditorSupportDeclarationCollector {
         let tree = Parser.parse(source: file.text)
         let collector = EditorSupportDeclarationCollector(file: file, tree: tree)
         collector.walk(tree)

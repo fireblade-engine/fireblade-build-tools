@@ -1,18 +1,19 @@
 import Testing
+import ToolSupport
 
 @testable import FirebladeEditorSupportTool
 
 @Suite struct EditorSupportDiagnosticTests {
     @Test func rendersFileLineColumnAndMessage() {
-        let diagnostic = EditorSupportDiagnostic(file: "Sources/Game/Enemy.swift", line: 12, column: 5, message: "Patrol must be public")
+        let diagnostic = SourceDiagnostic(file: "Sources/Game/Enemy.swift", line: 12, column: 5, message: "Patrol must be public")
 
         #expect(diagnostic.description == "Sources/Game/Enemy.swift:12:5: error: Patrol must be public")
     }
 
     private func diagnostics(game: String, support: String = "") -> [String] {
         let scan = EditorSupportSourceScan(
-            gameSources: [EditorSupportSourceFile(path: "Game.swift", text: game)],
-            editorSupportSources: [EditorSupportSourceFile(path: "Support.swift", text: support)]
+            gameSources: [SwiftSourceFile(path: "Game.swift", text: game)],
+            editorSupportSources: [SwiftSourceFile(path: "Support.swift", text: support)]
         )
         do {
             let source = try EditorDescriptionEmitter(imports: [], isRetroactive: false)

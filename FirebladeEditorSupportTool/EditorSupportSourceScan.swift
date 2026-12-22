@@ -1,11 +1,6 @@
 import SwiftParser
 import SwiftSyntax
-
-/// One Swift source file handed to the scan.
-struct EditorSupportSourceFile {
-    let path: String
-    let text: String
-}
+import ToolSupport
 
 /// What the tool reads from a game: its type declarations (with stored properties, doc comments and `@Hint`
 /// arguments) and the empty `EditorRepresentable` conformances written in the editor support sources.
@@ -23,7 +18,7 @@ struct EditorSupportSourceScan {
     /// Every struct, class and enum declared in the editor support sources, where custom widgets live.
     let editorSupportDeclarations: [Declaration]
 
-    init(gameSources: [EditorSupportSourceFile], editorSupportSources: [EditorSupportSourceFile]) {
+    init(gameSources: [SwiftSourceFile], editorSupportSources: [SwiftSourceFile]) {
         let declarations = Self.collect(gameSources)
         self.declarations = declarations
         let editorSupport = editorSupportSources.map(EditorSupportDeclarationCollector.collect)
@@ -40,7 +35,7 @@ struct EditorSupportSourceScan {
 
 extension EditorSupportSourceScan {
     /// The declarations of `files`, each with the initializers that extensions in any of the files add to it.
-    private static func collect(_ files: [EditorSupportSourceFile]) -> [Declaration] {
+    private static func collect(_ files: [SwiftSourceFile]) -> [Declaration] {
         declarations(of: files.map(EditorSupportDeclarationCollector.collect))
     }
 

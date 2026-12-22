@@ -1,4 +1,5 @@
 import ArgumentParser
+import ToolSupport
 
 extension FirebladeEditorSupportTool {
     /// Writes the list of every `@Component` of a game target as an extension of the game type, so that the engine can
@@ -19,10 +20,10 @@ extension FirebladeEditorSupportTool {
         var output: String
 
         func run() throws {
-            let sources = try EditorSupportSourceFile.read(gameSources, listedIn: gameSourceList)
+            let sources = try SwiftSourceFile.read(gameSources, listedIn: gameSourceList)
             do {
                 try ComponentList(sources: sources).generatedSource.write(toFile: output, atomically: true, encoding: .utf8)
-            } catch let failure as EditorSupportDiagnostics {
+            } catch let failure as SourceDiagnostics {
                 try failure.writeToStandardError()
                 throw ExitCode.failure
             }

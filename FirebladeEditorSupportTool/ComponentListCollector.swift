@@ -1,5 +1,6 @@
 import SwiftParser
 import SwiftSyntax
+import ToolSupport
 
 /// Records the type declarations and extensions of one file with what the component list needs to know about each.
 final class ComponentListCollector: SyntaxVisitor {
@@ -9,13 +10,13 @@ final class ComponentListCollector: SyntaxVisitor {
     private let file: String
     private let converter: SourceLocationConverter
 
-    private init(file: EditorSupportSourceFile, tree: SourceFileSyntax) {
+    private init(file: SwiftSourceFile, tree: SourceFileSyntax) {
         self.file = file.path
         converter = SourceLocationConverter(fileName: file.path, tree: tree)
         super.init(viewMode: .sourceAccurate)
     }
 
-    static func collect(_ file: EditorSupportSourceFile) -> ComponentListCollector {
+    static func collect(_ file: SwiftSourceFile) -> ComponentListCollector {
         let tree = Parser.parse(source: file.text)
         let collector = ComponentListCollector(file: file, tree: tree)
         collector.walk(tree)
@@ -144,8 +145,8 @@ extension ComponentListCollector {
             (file, line, column) < (other.file, other.line, other.column)
         }
 
-        func diagnostic(_ message: String) -> EditorSupportDiagnostic {
-            EditorSupportDiagnostic(file: file, line: line, column: column, message: message)
+        func diagnostic(_ message: String) -> SourceDiagnostic {
+            SourceDiagnostic(file: file, line: line, column: column, message: message)
         }
     }
 }

@@ -1,13 +1,14 @@
 import Testing
+import ToolSupport
 
 @testable import FirebladeEditorSupportTool
 
 @Suite struct ComponentListTests {
-    private func source(_ text: String, path: String = "Game.swift") -> EditorSupportSourceFile {
-        EditorSupportSourceFile(path: path, text: text)
+    private func source(_ text: String, path: String = "Game.swift") -> SwiftSourceFile {
+        SwiftSourceFile(path: path, text: text)
     }
 
-    private func list(_ files: EditorSupportSourceFile...) throws -> String {
+    private func list(_ files: SwiftSourceFile...) throws -> String {
         try ComponentList(sources: files).generatedSource
     }
 
@@ -15,7 +16,7 @@ import Testing
         do {
             _ = try ComponentList(sources: [source(text)])
             return []
-        } catch let failure as EditorSupportDiagnostics {
+        } catch let failure as SourceDiagnostics {
             return failure.diagnostics.map(\.description)
         } catch {
             return ["unexpected error: \(error)"]

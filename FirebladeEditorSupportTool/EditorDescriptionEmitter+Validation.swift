@@ -1,15 +1,17 @@
+import ToolSupport
+
 extension EditorDescriptionEmitter {
     /// Everything that would make the description fail to compile or misdescribe the type, each at the game's declaration.
     func diagnostics(
         components: [EditorSupportSourceScan.Declaration],
         composites: [EditorSupportSourceScan.Declaration],
         editorSupportTypes: [EditorSupportSourceScan.Declaration]
-    ) -> [EditorSupportDiagnostic] {
+    ) -> [SourceDiagnostic] {
         components.flatMap { Self.diagnostics(of: $0, editorSupportTypes: editorSupportTypes) }
             + composites.flatMap { Self.compositeDiagnostics(of: $0, editorSupportTypes: editorSupportTypes) }
     }
 
-    private static func compositeDiagnostics(of type: EditorSupportSourceScan.Declaration, editorSupportTypes: [EditorSupportSourceScan.Declaration]) -> [EditorSupportDiagnostic] {
+    private static func compositeDiagnostics(of type: EditorSupportSourceScan.Declaration, editorSupportTypes: [EditorSupportSourceScan.Declaration]) -> [SourceDiagnostic] {
         let suffix = "cannot be described by an empty EditorRepresentable conformance"
         switch type.kind {
         case .class:
@@ -28,8 +30,8 @@ extension EditorDescriptionEmitter {
         }
     }
 
-    private static func diagnostics(of type: EditorSupportSourceScan.Declaration, editorSupportTypes: [EditorSupportSourceScan.Declaration]) -> [EditorSupportDiagnostic] {
-        var result: [EditorSupportDiagnostic] = []
+    private static func diagnostics(of type: EditorSupportSourceScan.Declaration, editorSupportTypes: [EditorSupportSourceScan.Declaration]) -> [SourceDiagnostic] {
+        var result: [SourceDiagnostic] = []
         if !type.isPublic {
             result.append(error(at: type.location, "'\(type.name)' must be public so the editor support target can describe it"))
         }
@@ -39,8 +41,8 @@ extension EditorDescriptionEmitter {
         return result
     }
 
-    private static func hintDiagnostics(of property: EditorSupportSourceScan.Property, editorSupportTypes: [EditorSupportSourceScan.Declaration]) -> [EditorSupportDiagnostic] {
-        var result: [EditorSupportDiagnostic] = []
+    private static func hintDiagnostics(of property: EditorSupportSourceScan.Property, editorSupportTypes: [EditorSupportSourceScan.Declaration]) -> [SourceDiagnostic] {
+        var result: [SourceDiagnostic] = []
         var seen: Set<String> = []
         for hint in property.hintArguments {
             let (name, arguments) = hint.call
@@ -118,7 +120,7 @@ extension EditorDescriptionEmitter {
         return nil
     }
 
-    private static func error(at location: EditorSupportSourceScan.Location, _ message: String) -> EditorSupportDiagnostic {
-        EditorSupportDiagnostic(file: location.file, line: location.line, column: location.column, message: message)
+    private static func error(at location: EditorSupportSourceScan.Location, _ message: String) -> SourceDiagnostic {
+        SourceDiagnostic(file: location.file, line: location.line, column: location.column, message: message)
     }
 }

@@ -1,3 +1,5 @@
+import ToolSupport
+
 /// The components of a game target and the game type that lists them.
 ///
 /// The list is compiled into the game's own module, so internal types can be named. A component that cannot be named
@@ -6,7 +8,7 @@ struct ComponentList {
     private let gameType: String
     private let entries: [ComponentListCollector.Declaration]
 
-    init(sources: [EditorSupportSourceFile]) throws {
+    init(sources: [SwiftSourceFile]) throws {
         let collected = sources.map(ComponentListCollector.collect)
         let declarations = collected.flatMap(\.declarations)
         var problems: [String: String] = [:]
@@ -18,7 +20,7 @@ struct ComponentList {
         let components = declarations.filter(\.isComponent)
         let games = declarations.filter(\.isGame).sorted { $0.precedes($1) }
 
-        var diagnostics: [EditorSupportDiagnostic] = []
+        var diagnostics: [SourceDiagnostic] = []
         for declaration in components + games {
             if let reason = Self.reason(declaration, problems: problems) {
                 diagnostics.append(declaration.diagnostic("'\(declaration.shortName)' cannot be listed: \(reason)"))
@@ -27,16 +29,16 @@ struct ComponentList {
         guard let game = games.first else {
             let message = "no game type found: one class or struct must inherit GameApplication or ApplicationProviding"
             guard let file = sources.map(\.path).min() else {
-                throw EditorSupportDiagnostics(diagnostics: [EditorSupportDiagnostic(file: "<no sources>", line: 1, column: 1, message: message)])
+                throw SourceDiagnostics(diagnostics: [SourceDiagnostic(file: "<no sources>", line: 1, column: 1, message: message)])
             }
-            diagnostics.append(EditorSupportDiagnostic(file: file, line: 1, column: 1, message: message))
-            throw EditorSupportDiagnostics(diagnostics: diagnostics)
+            diagnostics.append(SourceDiagnostic(file: file, line: 1, column: 1, message: message))
+            throw SourceDiagnostics(diagnostics: diagnostics)
         }
         for other in games.dropFirst() {
             diagnostics.append(other.diagnostic("'\(other.name)' is a second game type next to '\(game.name)'; a game target has one"))
         }
         guard diagnostics.isEmpty else {
-            throw EditorSupportDiagnostics(diagnostics: diagnostics)
+            throw SourceDiagnostics(diagnostics: diagnostics)
         }
         gameType = game.name
         entries = components.sorted { $0.name < $1.name }

@@ -19,10 +19,17 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-system.git", from: "1.9.1")
     ],
     targets: binaries + [
+        // Reading sources and reporting build errors, the same for every tool of this package.
+        .target(
+            name: "ToolSupport",
+            dependencies: [.product(name: "SystemPackage", package: "swift-system")],
+            path: "ToolSupport"
+        ),
         // Runs at game build time, so it is an executable and not part of the engine library.
         .executableTarget(
             name: "FirebladeEditorSupportTool",
             dependencies: [
+                "ToolSupport",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
@@ -34,6 +41,7 @@ let package = Package(
             name: "FirebladeEditorSupportToolTests",
             dependencies: [
                 "FirebladeEditorSupportTool",
+                "ToolSupport",
                 .product(name: "SystemPackage", package: "swift-system")
             ],
             path: "Tests/FirebladeEditorSupportToolTests"

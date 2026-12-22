@@ -1,5 +1,6 @@
 import ArgumentParser
 import Foundation
+import ToolSupport
 
 extension FirebladeEditorSupportTool {
     /// Describes every `@Component` of the game sources and every type the editor support sources conform to
@@ -36,8 +37,8 @@ extension FirebladeEditorSupportTool {
 
         func run() throws {
             let scan = try EditorSupportSourceScan(
-                gameSources: EditorSupportSourceFile.read(gameSources, listedIn: gameSourceList),
-                editorSupportSources: EditorSupportSourceFile.read(editorSupportSources, listedIn: editorSupportSourceList)
+                gameSources: SwiftSourceFile.read(gameSources, listedIn: gameSourceList),
+                editorSupportSources: SwiftSourceFile.read(editorSupportSources, listedIn: editorSupportSourceList)
             )
             do {
                 let source = try EditorDescriptionEmitter(imports: imports, isRetroactive: retroactive).emit(
@@ -46,7 +47,7 @@ extension FirebladeEditorSupportTool {
                     editorSupportTypes: scan.editorSupportDeclarations
                 )
                 try source.write(toFile: output, atomically: true, encoding: .utf8)
-            } catch let failure as EditorSupportDiagnostics {
+            } catch let failure as SourceDiagnostics {
                 try failure.writeToStandardError()
                 throw ExitCode.failure
             }
