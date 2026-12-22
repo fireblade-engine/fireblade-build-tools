@@ -1,6 +1,5 @@
 import ArgumentParser
 import Foundation
-import SystemPackage
 
 extension FirebladeEditorSupportTool {
     /// Describes every `@Component` of the game sources and every type the editor support sources conform to
@@ -37,8 +36,8 @@ extension FirebladeEditorSupportTool {
 
         func run() throws {
             let scan = try EditorSupportSourceScan(
-                gameSources: Self.read(gameSources + Self.paths(listedIn: gameSourceList)),
-                editorSupportSources: Self.read(editorSupportSources + Self.paths(listedIn: editorSupportSourceList))
+                gameSources: EditorSupportSourceFile.read(gameSources, listedIn: gameSourceList),
+                editorSupportSources: EditorSupportSourceFile.read(editorSupportSources, listedIn: editorSupportSourceList)
             )
             do {
                 let source = try EditorDescriptionEmitter(imports: imports, isRetroactive: retroactive).emit(
@@ -48,23 +47,9 @@ extension FirebladeEditorSupportTool {
                 )
                 try source.write(toFile: output, atomically: true, encoding: .utf8)
             } catch let failure as EditorSupportDiagnostics {
-                for diagnostic in failure.diagnostics {
-                    try FileDescriptor.standardError.writeAll(Array("\(diagnostic)\n".utf8))
-                }
+                try failure.writeToStandardError()
                 throw ExitCode.failure
             }
-        }
-
-        private static func read(_ paths: [String]) throws -> [EditorSupportSourceFile] {
-            try paths.map { try EditorSupportSourceFile(path: $0, text: String(contentsOfFile: $0, encoding: .utf8)) }
-        }
-
-        /// The paths in the list file `list`, one per line; none without a list.
-        private static func paths(listedIn list: String?) throws -> [String] {
-            guard let list else { return [] }
-            return try String(contentsOfFile: list, encoding: .utf8)
-                .split(whereSeparator: \.isNewline)
-                .map(String.init)
         }
     }
 }
