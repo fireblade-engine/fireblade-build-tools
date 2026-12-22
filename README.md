@@ -4,7 +4,7 @@
 [![dependency](https://github.com/fireblade-engine/fireblade-editor-support-tool/actions/workflows/dependency.yml/badge.svg)](https://github.com/fireblade-engine/fireblade-editor-support-tool/actions/workflows/dependency.yml)
 [![lint](https://github.com/fireblade-engine/fireblade-editor-support-tool/actions/workflows/lint.yml/badge.svg)](https://github.com/fireblade-engine/fireblade-editor-support-tool/actions/workflows/lint.yml)
 
-A command line tool that generates editor descriptions for the components and composites of a game. It is used by the Fireblade build tool plugin and by the Fireforge editor (Create Widget). Developed and maintained as part of the [Fireblade Game Engine project](https://github.com/fireblade-engine).
+A command line tool that generates editor descriptions for the components and composites of a game, and the list of its components. It is used by the Fireblade build tool plugins and by the Fireforge editor (Create Widget). Developed and maintained as part of the [Fireblade Game Engine project](https://github.com/fireblade-engine).
 
 The tool lives in a package of its own because it is the only part of Fireblade that compiles [swift-syntax](https://github.com/swiftlang/swift-syntax) from source. The engine downloads it as a precompiled artifact bundle from this repository's releases.
 
@@ -51,6 +51,25 @@ FirebladeEditorSupportTool generate \
 | `--output <file>` | The Swift file to write. |
 
 Problems print to standard error as `<file>:<line>:<column>: error: <message>`, the form SwiftPM shows at the game's line. The command then exits non-zero without writing the file.
+
+### `component-list`
+
+Writes the list of every `@Component` of a game target as `componentTypes` on the game type, the one class or struct that inherits `GameApplication` or `ApplicationProviding`. The file is compiled into the game target itself.
+
+```sh
+FirebladeEditorSupportTool component-list \
+  --game-source Sources/Game/Position.swift \
+  --game-source Sources/Game/Game.swift \
+  --output Sources/Game/ComponentList.swift
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--game-source <file>` | A Swift source file of the game target. Repeat for every file. |
+| `--game-source-list <file>` | A file listing game source files, one path per line. |
+| `--output <file>` | The Swift file to write. |
+
+Components under `#if` are listed under the same condition. A component the module cannot name from another file (`private`, `fileprivate`, declared in a function body, generic, or inside a private or generic type) is an error, as is a target without exactly one game type.
 
 ### `add-editor-support`
 
