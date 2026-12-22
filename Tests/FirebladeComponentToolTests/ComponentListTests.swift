@@ -23,7 +23,7 @@ import ToolSupport
         }
     }
 
-    @Test func listsComponentsOfEveryKindSortedByQualifiedName() throws {
+    @Test func declaresAStoredListOfEveryKindSortedByQualifiedName() throws {
         let output = try list(source("""
         final class Game: GameApplication {}
         @Component struct Zeta {}
@@ -37,13 +37,11 @@ import ToolSupport
         import Fireblade
 
         extension Game {
-            public static var componentTypes: [any RegistrableComponent.Type] {
-                [
-                    Alpha.self,
-                    Mode.self,
-                    Zeta.self
-                ]
-            }
+            public static let componentTypes: [any RegistrableComponent.Type] = [
+                Alpha.self,
+                Mode.self,
+                Zeta.self
+            ]
         }
 
         """)
@@ -54,7 +52,8 @@ import ToolSupport
         let output = try list(source("final class MyGame: \(inherited) {}"))
 
         #expect(output.contains("extension MyGame {"))
-        #expect(output.contains("[\n        ]"))
+        // A game without components still declares its list.
+        #expect(output.contains("public static let componentTypes: [any RegistrableComponent.Type] = []"))
     }
 
     @Test func namesNestedTypesAndTypesInExtensionsByQualifiedName() throws {
@@ -88,6 +87,7 @@ import ToolSupport
         """))
 
         #expect(output.contains("""
+            public static let componentTypes: [any RegistrableComponent.Type] = {
                 var types: [any RegistrableComponent.Type] = [
                     Always.self
                 ]
@@ -101,6 +101,7 @@ import ToolSupport
                 types.append(Cheat.self)
                 #endif
                 return types
+            }()
         """))
     }
 
@@ -152,7 +153,7 @@ import ToolSupport
         let output = list.generatedSource(importing: "FirebladeECS")
 
         #expect(output.contains("extension Scene {"))
-        #expect(output.contains("var engineComponentTypes: [any RegistrableComponent.Type]"))
+        #expect(output.contains("static let engineComponentTypes: [any RegistrableComponent.Type]"))
         #expect(output.contains("Camera.self"))
     }
 
