@@ -54,7 +54,7 @@ final class ComponentListCollector: SyntaxVisitor {
     ) -> SyntaxVisitorContinueKind {
         let inherited = inheritance?.inheritedTypes.map { Self.name(of: $0.type) }
         let isGame = inherited?.contains { ["GameApplication", "Fireblade.GameApplication", "ApplicationProviding"].contains($0) } == true
-        let isComponent = node.attributes.contains { $0.as(AttributeSyntax.self)?.attributeName.trimmedDescription == "Component" }
+        let isComponent = node.attributes.contains { $0.as(AttributeSyntax.self).map(Self.isComponent) == true }
         var problem = Self.accessProblem(node.modifiers)
         if problem == nil, generics != nil {
             problem = "generic"
@@ -111,6 +111,14 @@ final class ComponentListCollector: SyntaxVisitor {
 
     private static func accessProblem(_ modifiers: DeclModifierListSyntax) -> String? {
         modifiers.map(\.name.text).first { $0 == "private" || $0 == "fileprivate" }
+    }
+
+    /// Whether `attribute` is `@Component`, also when it names its module (`@FirebladeECSMacros.Component`).
+    private static func isComponent(_ attribute: AttributeSyntax) -> Bool {
+        if let qualified = attribute.attributeName.as(MemberTypeSyntax.self) {
+            return qualified.name.text == "Component"
+        }
+        return attribute.attributeName.as(IdentifierTypeSyntax.self)?.name.text == "Component"
     }
 
     /// A type as written, without attributes such as `@preconcurrency`.

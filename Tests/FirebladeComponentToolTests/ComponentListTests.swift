@@ -156,6 +156,17 @@ import ToolSupport
         #expect(output.contains("Camera.self"))
     }
 
+    @Test func findsTheQualifiedAttribute() throws {
+        let output = try list(source("""
+        final class Game: GameApplication {}
+        @FirebladeECSMacros.Component struct Qualified {}
+        @ComponentStyle struct Unrelated {}
+        """))
+
+        #expect(output.contains("Qualified.self"))
+        #expect(!output.contains("Unrelated"))
+    }
+
     @Test func givesTheSameOutputForTheFilesInAnyOrder() throws {
         let first = source("final class Game: GameApplication {}\n@Component struct Second {}")
         let second = source("@Component struct First {}", path: "First.swift")
