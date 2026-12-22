@@ -8,7 +8,7 @@ let binaries: [Target] = []
 /// The build tools that read Swift sources, in a package of their own: the only package that compiles swift-syntax from
 /// source. The engine downloads each tool as a precompiled artifact bundle from this repo's releases.
 let package = Package(
-    name: "FirebladeEditorSupportTool",
+    name: "FirebladeBuildTools",
     platforms: [.macOS(.v15)],
     products: [
         .executable(name: "FirebladeBuildTool", targets: ["FirebladeBuildTool"]),

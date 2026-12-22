@@ -147,6 +147,6 @@ Licensed under the [MIT License](LICENSE). The license texts of the third-party 
 
 The only requirement is to include the license text somewhere in your project or its distribution, for example in an about screen, a credits file or the documentation:
 
-> This product uses the Fireblade Editor Support Tool, available under the following license:
+> This product uses the Fireblade Build Tools, available under the following license:
 >
 > *the text of [LICENSE](LICENSE)*
