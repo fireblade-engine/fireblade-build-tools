@@ -10,7 +10,9 @@ struct EditorSupportManifest {
     /// each only when missing; a manifest that has them comes back unchanged.
     ///
     /// The new target copies the game target's settings and takes the plugin package from the game target's own `FirebladeGamePlugin`
-    /// declaration. A manifest of another shape throws `EditorSupportManifestError.missing` naming what was not found.
+    /// declaration. It depends on ImGui, which the editor support library exposes to the target: a manifest without the ImGui package gets
+    /// it from the folder that holds the plugin package. A manifest of another shape throws `EditorSupportManifestError.missing` naming what
+    /// was not found.
     func addingEditorSupport(toGame game: String) throws -> String {
         let tree = Parser.parse(source: source)
         let finder = CallFinder(viewMode: .sourceAccurate)
@@ -33,7 +35,16 @@ struct EditorSupportManifest {
             edits += insertion(of: #".library(name: "\#(game)Development", type: .dynamic, targets: ["\#(game)", "\#(support)"])"#, into: products, after: products.elements.last)
         }
         if !targets.elements.contains(where: { Self.name(of: $0.expression) == support }) {
-            try edits += insertion(of: supportTarget(game: game, gameTarget: gameTarget), into: targets, after: gameTarget)
+            let pluginPackage = try pluginPackage(of: gameTarget, game: game)
+            let imGuiPackage: String
+            if let listed = Self.imGuiPackage(in: finder.calls) {
+                imGuiPackage = listed
+            } else {
+                imGuiPackage = Self.imGui
+                edits += try imGuiDependency(in: package, nextTo: pluginPackage)
+            }
+            let target = supportTarget(game: game, pluginPackage: pluginPackage, imGuiPackage: imGuiPackage)
+            edits += insertion(of: target, into: targets, after: gameTarget)
         }
         // From the end, so an edit does not move the offset of the ones before it; of two edits at one offset the later one goes in first.
         var edited = source
@@ -95,24 +106,74 @@ struct EditorSupportManifest {
         return String(line.prefix { $0 == " " || $0 == "\t" })
     }
 
-    private func supportTarget(game: String, gameTarget: ArrayElementSyntax) throws -> String {
+    /// The `package:` of the first `.product` or `.plugin` call among `calls` that names `name`.
+    private static func package(ofProductOrPlugin name: String, in calls: [FunctionCallExprSyntax]) -> String? {
+        calls.lazy
+            .filter { string(labeled: "name", in: $0) == name }
+            .compactMap { string(labeled: "package", in: $0) }
+            .first
+    }
+
+    /// The name of the ImGui product, and of the package that provides it when the manifest does not say otherwise.
+    private static let imGui = "ImGui"
+
+    /// The package the manifest takes the ImGui product from: the one a target already names, else a listed package in a folder of that name.
+    private static func imGuiPackage(in calls: [FunctionCallExprSyntax]) -> String? {
+        if let named = package(ofProductOrPlugin: imGui, in: calls) {
+            return named
+        }
+        return calls.contains { folder(ofPackage: $0)?.name == imGui } ? imGui : nil
+    }
+
+    /// The edits that list the ImGui package after the plugin package, from the same folder: the engine keeps its packages side by side.
+    private func imGuiDependency(in package: FunctionCallExprSyntax, nextTo pluginPackage: String) throws -> [Edit] {
+        guard let dependencies = package.array(labeled: "dependencies") else {
+            throw missing("the dependencies array of Package(...)")
+        }
+        for element in dependencies.elements {
+            guard let folder = element.expression.as(FunctionCallExprSyntax.self).flatMap(Self.folder(ofPackage:)), folder.name == pluginPackage else {
+                continue
+            }
+            return insertion(of: #".package(path: "\#(folder.parent)\#(Self.imGui)")"#, into: dependencies, after: element)
+        }
+        throw missing("the path of the package '\(pluginPackage)'")
+    }
+
+    /// The folder of a package dependency given by path.
+    private struct PackageFolder {
+        /// Everything before the folder's name, with the trailing slash.
+        let parent: String
+        let name: String
+    }
+
+    private static func folder(ofPackage call: FunctionCallExprSyntax) -> PackageFolder? {
+        guard let path = string(labeled: "path", in: call) else { return nil }
+        guard let slash = path.lastIndex(of: "/") else { return PackageFolder(parent: "", name: path) }
+        return PackageFolder(parent: String(path[...slash]), name: String(path[slash...].dropFirst()))
+    }
+
+    /// The package the game target takes its `FirebladeGamePlugin` from.
+    private func pluginPackage(of gameTarget: ArrayElementSyntax, game: String) throws -> String {
         for flags in ["engineSwiftFlags", "engineLinkFlags"] where !source.contains("let \(flags)") && !source.contains("var \(flags)") {
             throw missing("the \(flags) declaration")
         }
         let calls = CallFinder(viewMode: .sourceAccurate)
         calls.walk(gameTarget)
         let pluginName = "FirebladeGamePlugin"
-        guard let pluginPackage = calls.calls.lazy
-            .filter({ Self.string(labeled: "name", in: $0) == pluginName })
-            .compactMap({ Self.string(labeled: "package", in: $0) })
-            .first
-        else {
+        guard let pluginPackage = Self.package(ofProductOrPlugin: pluginName, in: calls.calls) else {
             throw missing("the \(pluginName) plugin of target '\(game)'")
         }
-        return """
+        return pluginPackage
+    }
+
+    private func supportTarget(game: String, pluginPackage: String, imGuiPackage: String) -> String {
+        """
         .target(
             name: "\(game)EditorSupport",
-            dependencies: ["\(game)"],
+            dependencies: [
+                "\(game)",
+                .product(name: "\(Self.imGui)", package: "\(imGuiPackage)")
+            ],
             swiftSettings: [.unsafeFlags(engineSwiftFlags)],
             linkerSettings: [.unsafeFlags(engineLinkFlags + ["-lFirebladeEditorSupport"])],
             plugins: [

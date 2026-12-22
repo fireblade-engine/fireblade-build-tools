@@ -42,10 +42,56 @@ import Testing
 
         #expect(result.contains(#".library(name: "DemoDevelopment", type: .dynamic, targets: ["Demo", "DemoEditorSupport"])"#))
         #expect(result.contains(#"name: "DemoEditorSupport""#))
-        #expect(result.contains(#"dependencies: ["Demo"]"#))
+        #expect(result.contains(Self.supportDependencies(imGuiPackage: "ImGui")))
         #expect(result.contains(#"linkerSettings: [.unsafeFlags(engineLinkFlags + ["-lFirebladeEditorSupport"])]"#))
         #expect(result.contains(#".plugin(name: "FirebladeEditorSupportPlugin", package: "FirebladeGamePlugin")"#))
         #expect(result.contains(#"name: "DemoTests""#))
+    }
+
+    private static let pluginDependency = #".package(path: "Caches/FirebladeEngineProducts/FirebladeGamePlugin")"#
+
+    private static func supportDependencies(imGuiPackage: String) -> String {
+        """
+                    dependencies: [
+                        "Demo",
+                        .product(name: "ImGui", package: "\(imGuiPackage)")
+                    ],
+        """
+    }
+
+    @Test func listsTheImGuiPackageNextToThePluginPackage() throws {
+        let result = try EditorSupportManifest(source: Self.manifest, path: "Package.swift").addingEditorSupport(toGame: "Demo")
+
+        #expect(result.contains(Self.pluginDependency + ",\n        " + #".package(path: "Caches/FirebladeEngineProducts/ImGui")"# + "\n    ],"))
+    }
+
+    @Test func keepsAListedImGuiPackage() throws {
+        let listed = Self.pluginDependency + ",\n        " + #".package(path: "Libraries/ImGui")"#
+        let source = Self.manifest.replacingOccurrences(of: Self.pluginDependency, with: listed)
+
+        let result = try EditorSupportManifest(source: source, path: "Package.swift").addingEditorSupport(toGame: "Demo")
+
+        #expect(result.contains(listed + "\n    ],"))
+        #expect(result.contains(Self.supportDependencies(imGuiPackage: "ImGui")))
+    }
+
+    @Test func takesImGuiFromThePackageTheGameTargetNames() throws {
+        let source = Self.manifest
+            .replacingOccurrences(of: Self.pluginDependency, with: Self.pluginDependency + #", .package(url: "https://example.com/swift-imgui.git", exact: "1.0.0")"#)
+            .replacingOccurrences(of: #"name: "Demo",\#n            swiftSettings"#, with: #"name: "Demo",\#n            dependencies: [.product(name: "ImGui", package: "swift-imgui")],\#n            swiftSettings"#)
+
+        let result = try EditorSupportManifest(source: source, path: "Package.swift").addingEditorSupport(toGame: "Demo")
+
+        #expect(result.contains(Self.supportDependencies(imGuiPackage: "swift-imgui")))
+        #expect(!result.contains(#"/ImGui")"#))
+    }
+
+    @Test func throwsNamingThePluginPackagePathItCannotFind() {
+        let source = Self.manifest.replacingOccurrences(of: Self.pluginDependency, with: "")
+
+        #expect(throws: EditorSupportManifestError.missing(part: "the path of the package 'FirebladeGamePlugin'", path: "Package.swift")) {
+            try EditorSupportManifest(source: source, path: "Package.swift").addingEditorSupport(toGame: "Demo")
+        }
     }
 
     @Test func leavesAManifestWithTheTargetUnchanged() throws {

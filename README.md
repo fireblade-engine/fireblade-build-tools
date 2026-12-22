@@ -92,7 +92,7 @@ Adds the editor support target, its development product and the editor support p
 FirebladeEditorSupportTool add-editor-support --manifest Package.swift --game MyGame
 ```
 
-The new target is named `<game>EditorSupport`. A manifest that already has them stays as it is. A manifest that does not look like the one `fireforge game new` writes is left untouched: the command names the missing part on standard error and exits non-zero.
+The new target is named `<game>EditorSupport` and depends on the game and on ImGui. A manifest that does not list the ImGui package gets it from the folder that holds the plugin package. A manifest that already has them stays as it is. A manifest that does not look like the one `fireforge game new` writes is left untouched: the command names the missing part on standard error and exits non-zero.
 
 ---
 
