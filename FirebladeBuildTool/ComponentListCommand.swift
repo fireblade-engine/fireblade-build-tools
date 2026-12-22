@@ -6,10 +6,9 @@ import ToolSupport
 ///
 /// Problems print to standard error as `<file>:<line>:<column>: error: <message>`, the form SwiftPM shows at the line,
 /// and the program exits non-zero without writing the file.
-@main
-struct FirebladeComponentTool: ParsableCommand {
+struct ComponentListCommand: ParsableCommand {
     static let configuration = CommandConfiguration(
-        commandName: "FirebladeComponentTool", abstract: "Writes the list of the component types of a module."
+        commandName: "component-list", abstract: "Writes the list of the component types of a module."
     )
 
     @Option(help: "A file listing the Swift source files of the module, one path per line.")

@@ -11,7 +11,7 @@ let package = Package(
     name: "FirebladeEditorSupportTool",
     platforms: [.macOS(.v15)],
     products: [
-        .executable(name: "FirebladeComponentTool", targets: ["FirebladeComponentTool"]),
+        .executable(name: "FirebladeBuildTool", targets: ["FirebladeBuildTool"]),
         .executable(name: "FirebladeEditorSupportTool", targets: ["FirebladeEditorSupportTool"])
     ],
     dependencies: [
@@ -28,14 +28,14 @@ let package = Package(
         ),
         // The tools run at build time, so they are executables and not part of the engine library.
         .executableTarget(
-            name: "FirebladeComponentTool",
+            name: "FirebladeBuildTool",
             dependencies: [
                 "ToolSupport",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
                 .product(name: "SwiftSyntax", package: "swift-syntax")
             ],
-            path: "FirebladeComponentTool"
+            path: "FirebladeBuildTool"
         ),
         .executableTarget(
             name: "FirebladeEditorSupportTool",
@@ -49,9 +49,9 @@ let package = Package(
             path: "FirebladeEditorSupportTool"
         ),
         .testTarget(
-            name: "FirebladeComponentToolTests",
-            dependencies: ["FirebladeComponentTool", "ToolSupport"],
-            path: "Tests/FirebladeComponentToolTests"
+            name: "FirebladeBuildToolTests",
+            dependencies: ["FirebladeBuildTool", "ToolSupport"],
+            path: "Tests/FirebladeBuildToolTests"
         ),
         .testTarget(
             name: "FirebladeEditorSupportToolTests",

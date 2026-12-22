@@ -1,6 +1,6 @@
 import Testing
 
-@testable import FirebladeComponentTool
+@testable import FirebladeBuildTool
 
 @Suite struct ListDestinationTests {
     @Test func splitsAtTheLastDot() throws {

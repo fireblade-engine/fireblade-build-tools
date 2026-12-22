@@ -1,4 +1,4 @@
-# Fireblade Build Tools: Component Tool and Editor Support Tool
+# Fireblade Build Tool and Editor Support Tool
 
 [![license](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
 [![dependency](https://github.com/fireblade-engine/fireblade-editor-support-tool/actions/workflows/dependency.yml/badge.svg)](https://github.com/fireblade-engine/fireblade-editor-support-tool/actions/workflows/dependency.yml)
@@ -6,7 +6,7 @@
 
 Two command line tools that read Swift sources at build time, used by the Fireblade build tool plugins:
 
-* **`FirebladeComponentTool`** writes the list of the `@Component` types of a module, the engine's or a game's. It has nothing to do with the editor.
+* **`FirebladeBuildTool`** generates code for the engine and for games, one command per generator. Today that is the list of a module's `@Component` types. It has nothing to do with the editor.
 * **`FirebladeEditorSupportTool`** writes the editor descriptions of components and composites. The Fireforge editor also uses it (Create Widget).
 
 Developed and maintained as part of the [Fireblade Game Engine project](https://github.com/fireblade-engine).
@@ -27,12 +27,18 @@ You normally do not install the tools by hand: the engine downloads the matching
 
 ---
 
-## `FirebladeComponentTool`
+## `FirebladeBuildTool`
+
+```sh
+FirebladeBuildTool --help
+```
+
+### `component-list`
 
 Writes a Swift file that declares a static property with every `@Component` type of a module. The file is compiled into the same module, so it can name internal types.
 
 ```sh
-FirebladeComponentTool --source-list sources.txt --import Fireblade --output ComponentList.swift
+FirebladeBuildTool component-list --source-list sources.txt --import Fireblade --output ComponentList.swift
 ```
 
 | Option | Meaning |
@@ -44,7 +50,7 @@ FirebladeComponentTool --source-list sources.txt --import Fireblade --output Com
 
 Components under `#if` are listed under the same condition. A component the module cannot name from another file (`private`, `fileprivate`, declared in a function body, generic, or inside a private or generic type) is an error, as is a module without exactly one game type when `--extend` is missing.
 
-Problems print to standard error as `<file>:<line>:<column>: error: <message>`, the form SwiftPM shows at the line. The tool then exits non-zero without writing the file.
+Problems print to standard error as `<file>:<line>:<column>: error: <message>`, the form SwiftPM shows at the line. The command then exits non-zero without writing the file.
 
 ---
 

@@ -4,7 +4,7 @@ set -euo pipefail
 # Triples and floors come from shared-actions (platforms.json); the build action sets FRB_SHARED_ACTIONS.
 while read -r triple target _sdk _floor; do
   [ "$triple" = arm64-apple-macosx ] || continue
-  for name in FirebladeComponentTool FirebladeEditorSupportTool; do
+  for name in FirebladeBuildTool FirebladeEditorSupportTool; do
     out="build/${name}_Apple/$triple"
     swift build -c release --product "$name" --triple "$target" -Xswiftc -warnings-as-errors
     mkdir -p "$out"

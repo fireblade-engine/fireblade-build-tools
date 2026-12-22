@@ -1,6 +1,6 @@
 included:
   - Package.swift
-  - FirebladeComponentTool
+  - FirebladeBuildTool
   - FirebladeEditorSupportTool
   - ToolSupport
 excluded:
