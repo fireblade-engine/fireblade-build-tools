@@ -146,6 +146,16 @@ import ToolSupport
         #expect(list.generatedSource(importing: "FirebladeECS").contains("\nimport FirebladeECS\n"))
     }
 
+    @Test func extendsTheGivenProperty() throws {
+        let destination = try #require(ListDestination(argument: "Scene.engineComponentTypes"))
+        let list = try ComponentList(sources: [source("@Component struct Camera {}")], destination: destination)
+        let output = list.generatedSource(importing: "FirebladeECS")
+
+        #expect(output.contains("extension Scene {"))
+        #expect(output.contains("var engineComponentTypes: [any RegistrableComponent.Type]"))
+        #expect(output.contains("Camera.self"))
+    }
+
     @Test func givesTheSameOutputForTheFilesInAnyOrder() throws {
         let first = source("final class Game: GameApplication {}\n@Component struct Second {}")
         let second = source("@Component struct First {}", path: "First.swift")
