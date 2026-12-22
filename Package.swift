@@ -5,12 +5,13 @@ import PackageDescription
 let binaries: [Target] = []
 // END BINARIES
 
-/// The editor support description tool in a package of its own: the only package that compiles swift-syntax from source.
-/// The engine downloads the tool as a precompiled artifact bundle from this repo's releases.
+/// The build tools that read Swift sources, in a package of their own: the only package that compiles swift-syntax from
+/// source. The engine downloads each tool as a precompiled artifact bundle from this repo's releases.
 let package = Package(
-    name: "FirebladeEditorSupportTool",
+    name: "FirebladeBuildTools",
     platforms: [.macOS(.v15)],
     products: [
+        .executable(name: "FirebladeBuildTool", targets: ["FirebladeBuildTool"]),
         .executable(name: "FirebladeEditorSupportTool", targets: ["FirebladeEditorSupportTool"])
     ],
     dependencies: [
@@ -19,10 +20,27 @@ let package = Package(
         .package(url: "https://github.com/apple/swift-system.git", from: "1.9.1")
     ],
     targets: binaries + [
-        // Runs at game build time, so it is an executable and not part of the engine library.
+        // Reading sources and reporting build errors, the same for every tool of this package.
+        .target(
+            name: "ToolSupport",
+            dependencies: [.product(name: "SystemPackage", package: "swift-system")],
+            path: "ToolSupport"
+        ),
+        // The tools run at build time, so they are executables and not part of the engine library.
+        .executableTarget(
+            name: "FirebladeBuildTool",
+            dependencies: [
+                "ToolSupport",
+                .product(name: "ArgumentParser", package: "swift-argument-parser"),
+                .product(name: "SwiftParser", package: "swift-syntax"),
+                .product(name: "SwiftSyntax", package: "swift-syntax")
+            ],
+            path: "FirebladeBuildTool"
+        ),
         .executableTarget(
             name: "FirebladeEditorSupportTool",
             dependencies: [
+                "ToolSupport",
                 .product(name: "ArgumentParser", package: "swift-argument-parser"),
                 .product(name: "SwiftParser", package: "swift-syntax"),
                 .product(name: "SwiftSyntax", package: "swift-syntax"),
@@ -31,9 +49,15 @@ let package = Package(
             path: "FirebladeEditorSupportTool"
         ),
         .testTarget(
+            name: "FirebladeBuildToolTests",
+            dependencies: ["FirebladeBuildTool", "ToolSupport"],
+            path: "Tests/FirebladeBuildToolTests"
+        ),
+        .testTarget(
             name: "FirebladeEditorSupportToolTests",
             dependencies: [
                 "FirebladeEditorSupportTool",
+                "ToolSupport",
                 .product(name: "SystemPackage", package: "swift-system")
             ],
             path: "Tests/FirebladeEditorSupportToolTests"

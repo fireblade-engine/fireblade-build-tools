@@ -1,4 +1,5 @@
 import Testing
+import ToolSupport
 
 @testable import FirebladeEditorSupportTool
 
@@ -15,7 +16,7 @@ import Testing
 
     private func components(source: String = gameSource) -> [EditorSupportSourceScan.Declaration] {
         EditorSupportSourceScan(
-            gameSources: [EditorSupportSourceFile(path: "/game/Mover.swift", text: source)],
+            gameSources: [SwiftSourceFile(path: "/game/Mover.swift", text: source)],
             editorSupportSources: []
         ).declarations.filter(\.isComponent)
     }
@@ -81,7 +82,7 @@ import Testing
 
     private func composites() -> [EditorSupportSourceScan.Declaration] {
         EditorSupportSourceScan(
-            gameSources: [EditorSupportSourceFile(path: "/game/Composites.swift", text: Self.compositeSource)],
+            gameSources: [SwiftSourceFile(path: "/game/Composites.swift", text: Self.compositeSource)],
             editorSupportSources: []
         ).declarations
     }
@@ -171,7 +172,7 @@ import Testing
     ])
     func emitsConstructionWithoutUnusedCodeForACompositeWithoutStoredProperties(source: String) throws {
         let empty = try #require(EditorSupportSourceScan(
-            gameSources: [EditorSupportSourceFile(path: "/game/Empty.swift", text: source)],
+            gameSources: [SwiftSourceFile(path: "/game/Empty.swift", text: source)],
             editorSupportSources: []
         ).declarations.first)
         let output = try EditorDescriptionEmitter(imports: [], isRetroactive: false).emit(components: [], composites: [empty], editorSupportTypes: [])
@@ -192,7 +193,7 @@ import Testing
         """)
         let widget = try #require(EditorSupportSourceScan(
             gameSources: [],
-            editorSupportSources: [EditorSupportSourceFile(path: "/support/GaugeWidget.swift", text: "struct GaugeWidget: EditorWidget {}")]
+            editorSupportSources: [SwiftSourceFile(path: "/support/GaugeWidget.swift", text: "struct GaugeWidget: EditorWidget {}")]
         ).editorSupportDeclarations.first)
         let output = try EditorDescriptionEmitter(imports: [], isRetroactive: false)
             .emit(components: gauge, composites: [], editorSupportTypes: [widget])

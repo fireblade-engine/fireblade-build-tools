@@ -1,6 +1,8 @@
 included:
   - Package.swift
+  - FirebladeBuildTool
   - FirebladeEditorSupportTool
+  - ToolSupport
 excluded:
   - .build
   - "**/.build"

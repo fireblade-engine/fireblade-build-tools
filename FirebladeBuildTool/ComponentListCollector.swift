@@ -1,5 +1,6 @@
 import SwiftParser
 import SwiftSyntax
+import ToolSupport
 
 /// Records the type declarations and extensions of one file with what the component list needs to know about each.
 final class ComponentListCollector: SyntaxVisitor {
@@ -9,13 +10,13 @@ final class ComponentListCollector: SyntaxVisitor {
     private let file: String
     private let converter: SourceLocationConverter
 
-    private init(file: EditorSupportSourceFile, tree: SourceFileSyntax) {
+    private init(file: SwiftSourceFile, tree: SourceFileSyntax) {
         self.file = file.path
         converter = SourceLocationConverter(fileName: file.path, tree: tree)
         super.init(viewMode: .sourceAccurate)
     }
 
-    static func collect(_ file: EditorSupportSourceFile) -> ComponentListCollector {
+    static func collect(_ file: SwiftSourceFile) -> ComponentListCollector {
         let tree = Parser.parse(source: file.text)
         let collector = ComponentListCollector(file: file, tree: tree)
         collector.walk(tree)
@@ -53,7 +54,7 @@ final class ComponentListCollector: SyntaxVisitor {
     ) -> SyntaxVisitorContinueKind {
         let inherited = inheritance?.inheritedTypes.map { Self.name(of: $0.type) }
         let isGame = inherited?.contains { ["GameApplication", "Fireblade.GameApplication", "ApplicationProviding"].contains($0) } == true
-        let isComponent = node.attributes.contains { $0.as(AttributeSyntax.self)?.attributeName.trimmedDescription == "Component" }
+        let isComponent = node.attributes.contains { $0.as(AttributeSyntax.self).map(Self.isComponent) == true }
         var problem = Self.accessProblem(node.modifiers)
         if problem == nil, generics != nil {
             problem = "generic"
@@ -112,6 +113,14 @@ final class ComponentListCollector: SyntaxVisitor {
         modifiers.map(\.name.text).first { $0 == "private" || $0 == "fileprivate" }
     }
 
+    /// Whether `attribute` is `@Component`, also when it names its module (`@FirebladeECSMacros.Component`).
+    private static func isComponent(_ attribute: AttributeSyntax) -> Bool {
+        if let qualified = attribute.attributeName.as(MemberTypeSyntax.self) {
+            return qualified.name.text == "Component"
+        }
+        return attribute.attributeName.as(IdentifierTypeSyntax.self)?.name.text == "Component"
+    }
+
     /// A type as written, without attributes such as `@preconcurrency`.
     private static func name(of type: TypeSyntax) -> String {
         guard let attributed = type.as(AttributedTypeSyntax.self) else {
@@ -144,8 +153,8 @@ extension ComponentListCollector {
             (file, line, column) < (other.file, other.line, other.column)
         }
 
-        func diagnostic(_ message: String) -> EditorSupportDiagnostic {
-            EditorSupportDiagnostic(file: file, line: line, column: column, message: message)
+        func diagnostic(_ message: String) -> SourceDiagnostic {
+            SourceDiagnostic(file: file, line: line, column: column, message: message)
         }
     }
 }

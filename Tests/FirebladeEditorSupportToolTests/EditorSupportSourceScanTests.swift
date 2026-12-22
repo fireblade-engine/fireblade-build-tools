@@ -1,4 +1,5 @@
 import Testing
+import ToolSupport
 
 @testable import FirebladeEditorSupportTool
 
@@ -26,8 +27,8 @@ import Testing
 
     private func scan(editorSupport: String) -> EditorSupportSourceScan {
         EditorSupportSourceScan(
-            gameSources: [EditorSupportSourceFile(path: "Game.swift", text: Self.gameSource)],
-            editorSupportSources: [EditorSupportSourceFile(path: "Support.swift", text: editorSupport)]
+            gameSources: [SwiftSourceFile(path: "Game.swift", text: Self.gameSource)],
+            editorSupportSources: [SwiftSourceFile(path: "Support.swift", text: editorSupport)]
         )
     }
 
@@ -126,8 +127,8 @@ import Testing
         }
         """
         let result = EditorSupportSourceScan(
-            gameSources: [EditorSupportSourceFile(path: "Game.swift", text: game)],
-            editorSupportSources: [EditorSupportSourceFile(path: "Support.swift", text: """
+            gameSources: [SwiftSourceFile(path: "Game.swift", text: game)],
+            editorSupportSources: [SwiftSourceFile(path: "Support.swift", text: """
             extension EditorShowcase.Patrol: EditorRepresentable {}
             extension Patrol: EditorRepresentable {}
             extension EditorShowcase.Inner: EditorRepresentable {}
@@ -152,7 +153,7 @@ import Testing
             private(set) public var alsoReadable = 8
         }
         """
-        let result = EditorSupportSourceScan(gameSources: [EditorSupportSourceFile(path: "Game.swift", text: game)], editorSupportSources: [])
+        let result = EditorSupportSourceScan(gameSources: [SwiftSourceFile(path: "Game.swift", text: game)], editorSupportSources: [])
 
         #expect(try #require(result.declarations.first).properties.map(\.name) == ["open1", "readOnlyOutside", "alsoReadable"])
     }
