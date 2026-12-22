@@ -1,28 +1,54 @@
-# Fireblade Editor Support Tool
+# Fireblade Build Tools: Component Tool and Editor Support Tool
 
 [![license](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
 [![dependency](https://github.com/fireblade-engine/fireblade-editor-support-tool/actions/workflows/dependency.yml/badge.svg)](https://github.com/fireblade-engine/fireblade-editor-support-tool/actions/workflows/dependency.yml)
 [![lint](https://github.com/fireblade-engine/fireblade-editor-support-tool/actions/workflows/lint.yml/badge.svg)](https://github.com/fireblade-engine/fireblade-editor-support-tool/actions/workflows/lint.yml)
 
-A command line tool that generates editor descriptions for the components and composites of a game, and the list of its components. It is used by the Fireblade build tool plugins and by the Fireforge editor (Create Widget). Developed and maintained as part of the [Fireblade Game Engine project](https://github.com/fireblade-engine).
+Two command line tools that read Swift sources at build time, used by the Fireblade build tool plugins:
 
-The tool lives in a package of its own because it is the only part of Fireblade that compiles [swift-syntax](https://github.com/swiftlang/swift-syntax) from source. The engine downloads it as a precompiled artifact bundle from this repository's releases.
+* **`FirebladeComponentTool`** writes the list of the `@Component` types of a module, the engine's or a game's. It has nothing to do with the editor.
+* **`FirebladeEditorSupportTool`** writes the editor descriptions of components and composites. The Fireforge editor also uses it (Create Widget).
+
+Developed and maintained as part of the [Fireblade Game Engine project](https://github.com/fireblade-engine).
+
+The tools live in a package of their own because they are the only part of Fireblade that compiles [swift-syntax](https://github.com/swiftlang/swift-syntax) from source. The engine downloads each one as a precompiled artifact bundle from this repository's releases.
 
 ---
 
 ## Installation
 
-You normally do not install the tool by hand: the engine downloads the matching release. To use it on its own, download the artifact bundle of your host from the [releases](https://github.com/fireblade-engine/fireblade-editor-support-tool/releases) and unzip it. There is one bundle per host:
+You normally do not install the tools by hand: the engine downloads the matching release. To use one on its own, download its artifact bundle for your host from the [releases](https://github.com/fireblade-engine/fireblade-editor-support-tool/releases) and unzip it. There is one bundle per tool and host:
 
 | Host | Bundle |
 | --- | --- |
-| macOS arm64 | `FirebladeEditorSupportTool_Apple.artifactbundle.zip` |
-| Linux x86_64 | `FirebladeEditorSupportTool_Linux.artifactbundle.zip` |
-| Windows x86_64 | `FirebladeEditorSupportTool_Windows.artifactbundle.zip` |
+| macOS arm64 | `<Tool>_Apple.artifactbundle.zip` |
+| Linux x86_64 | `<Tool>_Linux.artifactbundle.zip` |
+| Windows x86_64 | `<Tool>_Windows.artifactbundle.zip` |
 
 ---
 
-## Usage
+## `FirebladeComponentTool`
+
+Writes a Swift file that declares a static property with every `@Component` type of a module. The file is compiled into the same module, so it can name internal types.
+
+```sh
+FirebladeComponentTool --source-list sources.txt --import Fireblade --output ComponentList.swift
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--source-list <file>` | A file listing the Swift source files of the module, one path per line. |
+| `--import <module>` | The module that declares `RegistrableComponent`. |
+| `--extend <Type.property>` | The static property to declare. Without it, `componentTypes` of the one class or struct that inherits `GameApplication` or `ApplicationProviding`. |
+| `--output <file>` | The Swift file to write. |
+
+Components under `#if` are listed under the same condition. A component the module cannot name from another file (`private`, `fileprivate`, declared in a function body, generic, or inside a private or generic type) is an error, as is a module without exactly one game type when `--extend` is missing.
+
+Problems print to standard error as `<file>:<line>:<column>: error: <message>`, the form SwiftPM shows at the line. The tool then exits non-zero without writing the file.
+
+---
+
+## `FirebladeEditorSupportTool`
 
 ```sh
 FirebladeEditorSupportTool --help
@@ -52,25 +78,6 @@ FirebladeEditorSupportTool generate \
 
 Problems print to standard error as `<file>:<line>:<column>: error: <message>`, the form SwiftPM shows at the game's line. The command then exits non-zero without writing the file.
 
-### `component-list`
-
-Writes the list of every `@Component` of a game target as `componentTypes` on the game type, the one class or struct that inherits `GameApplication` or `ApplicationProviding`. The file is compiled into the game target itself.
-
-```sh
-FirebladeEditorSupportTool component-list \
-  --game-source Sources/Game/Position.swift \
-  --game-source Sources/Game/Game.swift \
-  --output Sources/Game/ComponentList.swift
-```
-
-| Option | Meaning |
-| --- | --- |
-| `--game-source <file>` | A Swift source file of the game target. Repeat for every file. |
-| `--game-source-list <file>` | A file listing game source files, one path per line. |
-| `--output <file>` | The Swift file to write. |
-
-Components under `#if` are listed under the same condition. A component the module cannot name from another file (`private`, `fileprivate`, declared in a function body, generic, or inside a private or generic type) is an error, as is a target without exactly one game type.
-
 ### `add-editor-support`
 
 Adds the editor support target, its development product and the editor support plugin to a game's `Package.swift`.
@@ -88,8 +95,8 @@ The new target is named `<game>EditorSupport`. A manifest that already has them 
 Releases are made by the [shared-actions](https://github.com/fireblade-engine/shared-actions) dependency blueprint (`.github/workflows/dependency.yml`):
 
 * Every pull request is built and tested by the blueprint check.
-* A push to `main` runs the release: it builds one executable artifact bundle per host (macOS arm64, Linux x86_64, Windows x86_64) and publishes them as a GitHub release.
-* The version is `MAJOR.MINOR` from the `VERSION` file plus a revision added by the blueprint. Raise `VERSION` for a breaking change of the command line.
+* A push to `main` runs the release: it builds one executable artifact bundle per tool and host (macOS arm64, Linux x86_64, Windows x86_64) and publishes them as a GitHub release.
+* The version is `MAJOR.MINOR` from the `VERSION` file plus a revision added by the blueprint. Both tools share it. Raise `VERSION` for a breaking change of a command line.
 
 The `Scripts/compile-*` scripts build the host binaries for the blueprint. Each bundle contains the repository's `LICENSES/` folder with the license texts.
 
@@ -114,7 +121,7 @@ swift test
 swiftlint lint --strict
 ```
 
-To build the release binary of your host the way CI does:
+To build the release binaries of your host the way CI does:
 
 ```sh
 FRB_SHARED_ACTIONS=<path to a shared-actions checkout> Scripts/compile-apple.sh   # macOS arm64
@@ -122,7 +129,7 @@ Scripts/compile-linux.sh                                                        
 Scripts/compile-windows.ps1                                                       # Windows x86_64 (PowerShell)
 ```
 
-The binary lands in `build/FirebladeEditorSupportTool_<Apple|Linux|Windows>/<triple>/`.
+The binaries land in `build/<Tool>_<Apple|Linux|Windows>/<triple>/`.
 
 ---
 
