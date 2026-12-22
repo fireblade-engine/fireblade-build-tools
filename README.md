@@ -1,8 +1,8 @@
-# Fireblade Build Tool and Editor Support Tool
+# Fireblade Build Tools
 
 [![license](https://img.shields.io/badge/license-MIT-brightgreen.svg)](LICENSE)
-[![dependency](https://github.com/fireblade-engine/fireblade-editor-support-tool/actions/workflows/dependency.yml/badge.svg)](https://github.com/fireblade-engine/fireblade-editor-support-tool/actions/workflows/dependency.yml)
-[![lint](https://github.com/fireblade-engine/fireblade-editor-support-tool/actions/workflows/lint.yml/badge.svg)](https://github.com/fireblade-engine/fireblade-editor-support-tool/actions/workflows/lint.yml)
+[![dependency](https://github.com/fireblade-engine/fireblade-build-tools/actions/workflows/dependency.yml/badge.svg)](https://github.com/fireblade-engine/fireblade-build-tools/actions/workflows/dependency.yml)
+[![lint](https://github.com/fireblade-engine/fireblade-build-tools/actions/workflows/lint.yml/badge.svg)](https://github.com/fireblade-engine/fireblade-build-tools/actions/workflows/lint.yml)
 
 Two command line tools that read Swift sources at build time, used by the Fireblade build tool plugins:
 
@@ -17,7 +17,7 @@ The tools live in a package of their own because they are the only part of Fireb
 
 ## Installation
 
-You normally do not install the tools by hand: the engine downloads the matching release. To use one on its own, download its artifact bundle for your host from the [releases](https://github.com/fireblade-engine/fireblade-editor-support-tool/releases) and unzip it. There is one bundle per tool and host:
+You normally do not install the tools by hand: the engine downloads the matching release. To use one on its own, download its artifact bundle for your host from the [releases](https://github.com/fireblade-engine/fireblade-build-tools/releases) and unzip it. There is one bundle per tool and host:
 
 | Host | Bundle |
 | --- | --- |
@@ -120,8 +120,8 @@ This project is maintained by [Christian Treffs](https://github.com/ctreffs) and
 ### Development Workflow
 
 ```sh
-git clone git@github.com:fireblade-engine/fireblade-editor-support-tool.git
-cd fireblade-editor-support-tool
+git clone git@github.com:fireblade-engine/fireblade-build-tools.git
+cd fireblade-build-tools
 swift build
 swift test
 swiftlint lint --strict
