@@ -9,7 +9,7 @@ import ToolSupport
     }
 
     private func list(_ files: SwiftSourceFile...) throws -> String {
-        try ComponentList(sources: files).generatedSource
+        try ComponentList(sources: files).generatedSource(importing: "Fireblade")
     }
 
     private func diagnostics(_ text: String) -> [String] {
@@ -138,6 +138,12 @@ import ToolSupport
         #expect(diagnostics("final class One: GameApplication {}\nfinal class Two: ApplicationProviding {}") == [
             "Game.swift:2:13: error: 'Two' is a second game type next to 'One'; a game target has one"
         ])
+    }
+
+    @Test func importsTheGivenModule() throws {
+        let list = try ComponentList(sources: [source("final class Game: GameApplication {}")])
+
+        #expect(list.generatedSource(importing: "FirebladeECS").contains("\nimport FirebladeECS\n"))
     }
 
     @Test func givesTheSameOutputForTheFilesInAnyOrder() throws {
