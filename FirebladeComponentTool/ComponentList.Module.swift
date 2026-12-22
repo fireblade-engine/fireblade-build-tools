@@ -27,7 +27,7 @@ extension ComponentList {
         /// One diagnostic for each of `declarations` that code in another file of the module cannot name.
         func unnameable(_ declarations: [ComponentListCollector.Declaration]) -> [SourceDiagnostic] {
             declarations.compactMap { declaration in
-                reason(declaration).map { declaration.diagnostic("'\(declaration.shortName)' cannot be listed: \($0)") }
+                reason(declaration).map { declaration.diagnostic("'\(declaration.shortName)' cannot be provided: \($0)") }
             }
         }
 

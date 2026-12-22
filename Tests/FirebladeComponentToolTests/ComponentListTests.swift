@@ -120,12 +120,12 @@ import ToolSupport
         let message = try #require(result.first)
         #expect(result.count == 1)
         #expect(message.hasPrefix("Game.swift:"))
-        #expect(message.contains("error: 'Hidden' cannot be listed: \(reason)"))
+        #expect(message.contains("error: 'Hidden' cannot be provided: \(reason)"))
     }
 
     @Test func reportsTheLocationOfTheComponentName() {
         #expect(diagnostics("final class Game: GameApplication {}\n@Component private struct Hidden {}") == [
-            "Game.swift:2:27: error: 'Hidden' cannot be listed: it is private; make it internal"
+            "Game.swift:2:27: error: 'Hidden' cannot be provided: it is private; make it internal"
         ])
     }
 
@@ -166,6 +166,19 @@ import ToolSupport
 
         #expect(output.contains("Qualified.self"))
         #expect(!output.contains("Unrelated"))
+    }
+
+    @Test func reportsEveryProblemOfARun() {
+        let result = diagnostics("""
+        final class Game: GameApplication {}
+        @Component private struct First {}
+        @Component struct Second<Value> {}
+        """)
+
+        #expect(result == [
+            "Game.swift:2:27: error: 'First' cannot be provided: it is private; make it internal",
+            "Game.swift:3:19: error: 'Second' cannot be provided: it is generic"
+        ])
     }
 
     @Test func givesTheSameOutputForTheFilesInAnyOrder() throws {
