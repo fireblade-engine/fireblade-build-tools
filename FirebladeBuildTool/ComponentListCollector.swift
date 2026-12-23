@@ -7,6 +7,10 @@ final class ComponentListCollector: SyntaxVisitor {
     private(set) var declarations: [Declaration] = []
     /// Extensions, which can make the types declared inside them private or generic.
     private(set) var extensions: [Declaration] = []
+    /// What an application type inherits, as it can be written in the application's sources.
+    private static let applicationProtocols: Set = [
+        "GameApplication", "Fireblade.GameApplication", "Application", "Fireblade.Application", "ApplicationProviding", "Fireblade.ApplicationProviding"
+    ]
     private let file: String
     private let converter: SourceLocationConverter
 
@@ -45,7 +49,7 @@ final class ComponentListCollector: SyntaxVisitor {
         if problem == nil, extended.contains("<") {
             problem = "generic"
         }
-        extensions.append(declaration(Syntax(node), name: extended, at: node.extendedType, problem: problem, isComponent: false, isGame: false))
+        extensions.append(declaration(Syntax(node), name: extended, at: node.extendedType, problem: problem, isComponent: false, isApplication: false))
         return .visitChildren
     }
 
@@ -53,19 +57,19 @@ final class ComponentListCollector: SyntaxVisitor {
         _ node: some DeclGroupSyntax, name: TokenSyntax, generics: GenericParameterClauseSyntax?, inheritance: InheritanceClauseSyntax?
     ) -> SyntaxVisitorContinueKind {
         let inherited = inheritance?.inheritedTypes.map { Self.name(of: $0.type) }
-        let isGame = inherited?.contains { ["GameApplication", "Fireblade.GameApplication", "ApplicationProviding"].contains($0) } == true
+        let isApplication = inherited?.contains { Self.applicationProtocols.contains($0) } == true
         let isComponent = node.attributes.contains { $0.as(AttributeSyntax.self).map(Self.isComponent) == true }
         var problem = Self.accessProblem(node.modifiers)
         if problem == nil, generics != nil {
             problem = "generic"
         }
-        declarations.append(declaration(Syntax(node), name: name.text, at: name, problem: problem, isComponent: isComponent, isGame: isGame))
+        declarations.append(declaration(Syntax(node), name: name.text, at: name, problem: problem, isComponent: isComponent, isApplication: isApplication))
         return .visitChildren
     }
 
     /// The declaration of `node`, qualified by the types and extensions around it and with the `#if` condition it is under.
     private func declaration(
-        _ node: Syntax, name: String, at token: some SyntaxProtocol, problem: String?, isComponent: Bool, isGame: Bool
+        _ node: Syntax, name: String, at token: some SyntaxProtocol, problem: String?, isComponent: Bool, isApplication: Bool
     ) -> Declaration {
         var path = [name]
         var conditions: [String] = []
@@ -87,7 +91,7 @@ final class ComponentListCollector: SyntaxVisitor {
         return Declaration(
             name: path.joined(separator: "."), shortName: name, file: file, line: place.line, column: place.column,
             condition: conditions.isEmpty ? nil : conditions.joined(separator: " && "),
-            problem: problem, isLocal: isLocal, isComponent: isComponent, isGame: isGame
+            problem: problem, isLocal: isLocal, isComponent: isComponent, isApplication: isApplication
         )
     }
 
@@ -131,7 +135,7 @@ final class ComponentListCollector: SyntaxVisitor {
 }
 
 extension ComponentListCollector {
-    /// A type declaration or extension of the game.
+    /// A type declaration or extension of the module.
     struct Declaration {
         /// Qualified by the types and extensions around it, as generated code must spell it.
         let name: String
@@ -146,12 +150,8 @@ extension ComponentListCollector {
         /// Declared in a function body, closure or accessor.
         let isLocal: Bool
         let isComponent: Bool
-        /// A class or struct that is the game.
-        let isGame: Bool
-
-        func precedes(_ other: Declaration) -> Bool {
-            (file, line, column) < (other.file, other.line, other.column)
-        }
+        /// A class or struct that is an application, such as the game.
+        let isApplication: Bool
 
         func diagnostic(_ message: String) -> SourceDiagnostic {
             SourceDiagnostic(file: file, line: line, column: column, message: message)

@@ -18,8 +18,8 @@ struct ComponentListCommand: ParsableCommand {
     var componentModule: String
 
     @Option(name: .customLong("extend"), help: """
-    The static property to declare, as Type.property. Without it, componentTypes of the one type that inherits \
-    GameApplication or ApplicationProviding.
+    The static property to declare, as Type.property. Without it, componentTypes of every type that inherits \
+    GameApplication, Application or ApplicationProviding.
     """)
     var destination: ListDestination?
 
