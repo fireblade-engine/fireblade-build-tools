@@ -51,7 +51,8 @@ let package = Package(
         .testTarget(
             name: "FirebladeBuildToolTests",
             dependencies: ["FirebladeBuildTool", "ToolSupport"],
-            path: "Tests/FirebladeBuildToolTests"
+            path: "Tests/FirebladeBuildToolTests",
+            swiftSettings: [.treatAllWarnings(as: .error)]
         ),
         .testTarget(
             name: "FirebladeEditorSupportToolTests",
@@ -60,7 +61,8 @@ let package = Package(
                 "ToolSupport",
                 .product(name: "SystemPackage", package: "swift-system")
             ],
-            path: "Tests/FirebladeEditorSupportToolTests"
+            path: "Tests/FirebladeEditorSupportToolTests",
+            swiftSettings: [.treatAllWarnings(as: .error)]
         )
     ]
 )
