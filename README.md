@@ -45,7 +45,7 @@ FirebladeBuildTool component-list --source-list sources.txt --import Fireblade -
 | --- | --- |
 | `--source-list <file>` | A file listing the Swift source files of the module, one path per line. |
 | `--import <module>` | The module that declares `RegistrableComponent`. |
-| `--extend <Type.property>` | The static property to declare. Without it, `componentTypes` of the one class or struct that inherits `GameApplication` or `ApplicationProviding`. |
+| `--extend <Type.property>` | The static property to declare. Without it, `componentTypes` of every class or struct that inherits `GameApplication`, `Application` or `ApplicationProviding`. |
 | `--output <file>` | The Swift file to write. |
 
 Components under `#if` are listed under the same condition. A component the module cannot name from another file (`private`, `fileprivate`, declared in a function body, generic, or inside a private or generic type) is an error, as is a module without exactly one game type when `--extend` is missing.

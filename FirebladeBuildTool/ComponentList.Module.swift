@@ -5,8 +5,8 @@ extension ComponentList {
     struct Module {
         /// The types marked `@Component`.
         let components: [ComponentListCollector.Declaration]
-        /// The game types, in source order; a game has one.
-        let games: [ComponentListCollector.Declaration]
+        /// The application types by name; a game has one, a target of examples has several.
+        let applications: [ComponentListCollector.Declaration]
         /// Why a type or extension hides what is declared inside it, by qualified name.
         private let problems: [String: String]
 
@@ -14,7 +14,7 @@ extension ComponentList {
             let collected = sources.map(ComponentListCollector.collect)
             let declarations = collected.flatMap(\.declarations)
             components = declarations.filter(\.isComponent)
-            games = declarations.filter(\.isGame).sorted { $0.precedes($1) }
+            applications = declarations.filter(\.isApplication).sorted { $0.name < $1.name }
             var problems: [String: String] = [:]
             for declaration in declarations + collected.flatMap(\.extensions) {
                 if let problem = declaration.problem {
