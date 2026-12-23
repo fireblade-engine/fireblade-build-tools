@@ -2,7 +2,24 @@
 import PackageDescription
 
 // BEGIN BINARIES (written by the shared-actions manifest writer; empty on main, filled at release tags)
+#if os(macOS)
+let binaries: [Target] = [
+    .binaryTarget(name: "FirebladeBuildTool_Apple", url: "https://github.com/fireblade-engine/fireblade-build-tools/releases/download/1.2.2/FirebladeBuildTool_Apple.artifactbundle.zip", checksum: "dc825fc6ab3d95fdae703b4cff3f022dddb754aa6cfb90faed0d29fdc59e9c26"),
+    .binaryTarget(name: "FirebladeEditorSupportTool_Apple", url: "https://github.com/fireblade-engine/fireblade-build-tools/releases/download/1.2.2/FirebladeEditorSupportTool_Apple.artifactbundle.zip", checksum: "8c50d9cdbf00a55f796f9bde52c6e54eb6bffdec099fe54a68aba2180e3f34b9"),
+]
+#elseif os(Linux)
+let binaries: [Target] = [
+    .binaryTarget(name: "FirebladeBuildTool_Linux", url: "https://github.com/fireblade-engine/fireblade-build-tools/releases/download/1.2.2/FirebladeBuildTool_Linux.artifactbundle.zip", checksum: "cc8ba6cf97a03c5874012a55fea11095d361378d0a178fb8b90d32e781757914"),
+    .binaryTarget(name: "FirebladeEditorSupportTool_Linux", url: "https://github.com/fireblade-engine/fireblade-build-tools/releases/download/1.2.2/FirebladeEditorSupportTool_Linux.artifactbundle.zip", checksum: "51519c5a87b753bb80c752a0f2fde7f65ca04d9fd12a35f735c9054071f2c12c"),
+]
+#elseif os(Windows)
+let binaries: [Target] = [
+    .binaryTarget(name: "FirebladeBuildTool_Windows", url: "https://github.com/fireblade-engine/fireblade-build-tools/releases/download/1.2.2/FirebladeBuildTool_Windows.artifactbundle.zip", checksum: "37c72f133095908506e280192df4a49141115949b2b45b2e71304f5eda74417f"),
+    .binaryTarget(name: "FirebladeEditorSupportTool_Windows", url: "https://github.com/fireblade-engine/fireblade-build-tools/releases/download/1.2.2/FirebladeEditorSupportTool_Windows.artifactbundle.zip", checksum: "9c052e30b551655e442e54d6e783645e14e2f3219df49bd890cabaeacfd42740"),
+]
+#else
 let binaries: [Target] = []
+#endif
 // END BINARIES
 
 /// The build tools that read Swift sources, in a package of their own: the only package that compiles swift-syntax from
