@@ -17,7 +17,7 @@ import Testing
         let saved = try FileDescriptor.standardError.duplicate()
         _ = try target.duplicate(as: .standardError)
 
-        var command = try FirebladeEditorSupportTool.Generate.parse([
+        let command = try FirebladeEditorSupportTool.Generate.parse([
             "--game-source", game.path, "--output", directory.appendingPathComponent("Out.swift").path
         ])
         var failure: Error?
