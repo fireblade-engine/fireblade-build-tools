@@ -54,4 +54,63 @@ import ToolSupport
         #expect(!tree.hasError)
         #expect(Set(literals) == Set(sceneFiles))
     }
+
+    private func problems(_ sceneFiles: String...) -> [String] {
+        do {
+            _ = try SceneNames(sceneFiles: sceneFiles, reserved: Self.reserved)
+            return []
+        } catch let failure as SourceDiagnostics {
+            return failure.diagnostics.map(\.description)
+        } catch {
+            return ["unexpected error: \(error)"]
+        }
+    }
+
+    @Test func refusesTwoScenesWithOneName() {
+        #expect(problems("Scenes/main-menu.frbscn", "Scenes/Main Menu.frbscn") == [
+            "Scenes/main-menu.frbscn:1:1: error: 'Scenes/Main Menu.frbscn' and 'Scenes/main-menu.frbscn' both get the name 'mainMenu' in code; rename one of them"
+        ])
+    }
+
+    @Test func refusesASceneAndAFolderWithOneName() {
+        #expect(problems("Scenes/Levels.frbscn", "Scenes/Levels/One.frbscn", "Scenes/Levels/Two.frbscn") == [
+            "Scenes/Levels.frbscn:1:1: error: 'Scenes/Levels' and 'Scenes/Levels.frbscn' both get the name 'levels' in code; rename one of them"
+        ])
+    }
+
+    /// A file system that compares the bytes of names can hold both.
+    @Test func refusesTwoScenesThatDifferOnlyInTheirUnicodeForm() {
+        #expect(problems("Scenes/Caf\u{E9}.frbscn", "Scenes/Cafe\u{301}.frbscn").count == 1)
+    }
+
+    @Test func allowsOneNameInTwoFolders() throws {
+        #expect(throws: Never.self) { try source("Scenes/Menu.frbscn", "Scenes/A/Menu.frbscn", "Scenes/B/Menu.frbscn") }
+    }
+
+    @Test func refusesTheNamesOfSceneDescriptorOnlyNextToThem() {
+        #expect(problems("Scenes/File.frbscn", "Scenes/In Memory/A.frbscn", "Scenes/Levels/None.frbscn") == [
+            "Scenes/File.frbscn:1:1: error: 'Scenes/File.frbscn' gets the name 'file' in code, which SceneDescriptor uses already; rename it",
+            "Scenes/In Memory:1:1: error: 'Scenes/In Memory' gets the name 'inMemory' in code, which SceneDescriptor uses already; rename it"
+        ])
+    }
+
+    @Test func reportsEveryFileAndFolderWithoutAName() {
+        #expect(problems("Scenes/3.frbscn", "Scenes/2D/A.frbscn", "Scenes/2D/B.frbscn", "Scenes/Levels/Self.frbscn", "Scenes/---.frbscn") == [
+            "Scenes/---.frbscn:1:1: error: 'Scenes/---.frbscn' has no name in code: it holds no letter and no digit; rename it",
+            "Scenes/2D:1:1: error: 'Scenes/2D' has no name in code: a Swift name cannot start with a digit; rename it",
+            "Scenes/3.frbscn:1:1: error: 'Scenes/3.frbscn' has no name in code: a Swift name cannot start with a digit; rename it",
+            "Scenes/Levels/Self.frbscn:1:1: error: 'Scenes/Levels/Self.frbscn' has no name in code: Swift does not allow 'self' as a name after a dot; rename it"
+        ])
+    }
+
+    @Test(arguments: ["Scenes/A:B.frbscn", #"Scenes/A\B.frbscn"#, "Scenes/A\0B.frbscn"])
+    func refusesAPathThatNotEveryPlatformAllows(sceneFile: String) {
+        #expect(problems(sceneFile) == ["\(sceneFile):1:1: error: '\(sceneFile)' holds a character that not every platform allows in a path; rename it"])
+    }
+
+    /// The list has one path per line, so a line break in a file name gives such entries.
+    @Test(arguments: ["Scenes/A", "Menu.frbscn", ""])
+    func refusesAnEntryThatIsNoSceneFileInAFolder(entry: String) {
+        #expect(problems(entry) == ["\(entry):1:1: error: '\(entry)' is not the path of a scene file such as 'Scenes/Menu.frbscn'"])
+    }
 }

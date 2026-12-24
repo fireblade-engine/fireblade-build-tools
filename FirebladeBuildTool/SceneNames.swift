@@ -1,3 +1,5 @@
+import ToolSupport
+
 /// The names of the scene files of one project: a static member of `SceneDescriptor` for each scene, nested in a type
 /// for each folder, so that code writes `.menu` and `.levels.one`.
 struct SceneNames {
@@ -6,17 +8,12 @@ struct SceneNames {
     /// - Parameters:
     ///   - sceneFiles: The scene files as a game saves them, such as `Scenes/Levels/One.frbscn`, in any order.
     ///   - reserved: Names that `SceneDescriptor` has already.
-    init(sceneFiles: [String], reserved _: Set<String>) throws {
-        entries = try Self.entries(of: sceneFiles.map { $0.split(separator: "/") }, depth: 1)
-    }
-
-    /// The scenes and folders that `files` have at `depth`, sorted by their file names.
-    private static func entries(of files: [[Substring]], depth: Int) throws -> [Entry] {
-        try Dictionary(grouping: files) { $0[depth] }.sorted { $0.key < $1.key }.map { component, files in
-            guard let scene = files.first(where: { $0.count == depth + 1 }) else {
-                return try .folder(MemberName(fileName: component), entries(of: files, depth: depth + 1))
-            }
-            return try .scene(MemberName(fileName: component.dropLast(".frbscn".count)), path: scene.joined(separator: "/"))
+    /// - Throws: `SourceDiagnostics` with every file and folder that has no name or shares its name.
+    init(sceneFiles: [String], reserved: Set<String>) throws {
+        var builder = Builder(reserved: reserved)
+        entries = builder.entries(of: sceneFiles)
+        guard builder.diagnostics.isEmpty else {
+            throw SourceDiagnostics(diagnostics: builder.diagnostics)
         }
     }
 
