@@ -6,7 +6,7 @@
 
 Two command line tools that read Swift sources at build time, used by the Fireblade build tool plugins:
 
-* **`FirebladeBuildTool`** generates code for the engine and for games, one command per generator. Today that is the list of a module's `@Component` types. It has nothing to do with the editor.
+* **`FirebladeBuildTool`** generates code for the engine and for games, one command per generator. Today these are the list of a module's `@Component` types and the names of a game's scenes. It has nothing to do with the editor.
 * **`FirebladeEditorSupportTool`** writes the editor descriptions of components and composites. The Fireforge editor also uses it (Create Widget).
 
 Developed and maintained as part of the [Fireblade Game Engine project](https://github.com/fireblade-engine).
@@ -51,6 +51,22 @@ FirebladeBuildTool component-list --source-list sources.txt --import Fireblade -
 Components under `#if` are listed under the same condition. A component the module cannot name from another file (`private`, `fileprivate`, declared in a function body, generic, or inside a private or generic type) is an error, as is a module without exactly one game type when `--extend` is missing.
 
 Problems print to standard error as `<file>:<line>:<column>: error: <message>`, the form SwiftPM shows at the line. The command then exits non-zero without writing the file.
+
+### `scene-names`
+
+Writes a Swift file that gives each scene file of a game a name: `.menu` for `Scenes/Menu.frbscn`, `.levels.one` for `Scenes/Levels/One.frbscn`. The file is compiled into the game, so a name exists exactly when its scene file exists.
+
+```sh
+FirebladeBuildTool scene-names --scene-list scenes.txt --reserved file --reserved none --output SceneNames.swift
+```
+
+| Option | Meaning |
+| --- | --- |
+| `--scene-list <file>` | A file listing the scene files as the game saves them, one path per line. The scene files are not opened. |
+| `--reserved <name>` | A name that `SceneDescriptor` has already; repeat it for each name. |
+| `--output <file>` | The Swift file to write. |
+
+Letters and digits make up the name, every other character separates two words: `Main Menu` and `main-menu` become `mainMenu`, `HUDDemo` becomes `hudDemo`. A file or folder is an error when it has no letter or digit, starts with a digit, gets a name that Swift does not allow after a dot (`self`, `init`) or that is reserved, shares its name with another one in the same folder, or holds a character that not every platform allows in a path. Problems print as for `component-list`, and no file is written.
 
 ---
 
