@@ -6,6 +6,6 @@ struct FirebladeBuildTool: ParsableCommand {
     static let configuration = CommandConfiguration(
         commandName: "FirebladeBuildTool",
         abstract: "Generates Swift code while the engine or a game is built.",
-        subcommands: [ComponentListCommand.self]
+        subcommands: [ComponentListCommand.self, SceneNamesCommand.self]
     )
 }
