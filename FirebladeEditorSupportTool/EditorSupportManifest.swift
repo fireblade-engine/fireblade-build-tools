@@ -6,45 +6,39 @@ struct EditorSupportManifest {
     let source: String
     let path: String
 
-    /// Returns the manifest with the `<game>EditorSupport` target, the `<game>Development` product and the editor support plugin added,
-    /// each only when missing; a manifest that has them comes back unchanged.
+    /// Returns the manifest with the `<game>Development` product and the `<game>EditorSupport` target of `template` added, each only when
+    /// missing; a manifest that has them comes back unchanged.
     ///
-    /// The new target copies the game target's settings and takes the plugin package from the game target's own `FirebladeGamePlugin`
-    /// declaration. It depends on ImGui, which the editor support library exposes to the target: a manifest without the ImGui package gets
-    /// it from the folder that holds the plugin package. A manifest of another shape throws `EditorSupportManifestError.missing` naming what
-    /// was not found.
-    func addingEditorSupport(toGame game: String) throws -> String {
-        let tree = Parser.parse(source: source)
-        let finder = CallFinder(viewMode: .sourceAccurate)
-        finder.walk(tree)
-        guard let package = finder.calls.first(where: { $0.calledExpression.trimmedDescription == "Package" }) else {
-            throw missing("Package(...) declaration")
-        }
-        guard let products = package.array(labeled: "products") else {
-            throw missing("the products array of Package(...)")
-        }
-        guard let targets = package.array(labeled: "targets") else {
-            throw missing("the targets array of Package(...)")
-        }
-        guard let gameTarget = targets.elements.first(where: { Self.name(of: $0.expression) == game }) else {
+    /// The template is the manifest of a new game with the same name, so an older game gets exactly what a new one has. A package that the
+    /// target uses is listed as in the template when the manifest does not list it.
+    ///
+    /// - Throws: `EditorSupportManifestError.missing` for a manifest or template of another shape, and when the target would not mean the same
+    ///   in the manifest: it lacks a declaration that the target uses, or takes a product of the target from another package.
+    func addingEditorSupport(toGame game: String, from template: EditorSupportManifest) throws -> String {
+        let package = try packageDeclaration()
+        let templatePackage = try template.packageDeclaration()
+        let products = try array("products", of: package)
+        let targets = try array("targets", of: package)
+        guard let gameTarget = Self.element(named: game, in: targets) else {
             throw missing("target '\(game)'")
         }
+        let development = "\(game)Development"
         let support = "\(game)EditorSupport"
         var edits: [Edit] = []
-        if !products.elements.contains(where: { Self.name(of: $0.expression) == "\(game)Development" }) {
-            edits += insertion(of: #".library(name: "\#(game)Development", type: .dynamic, targets: ["\#(game)", "\#(support)"])"#, into: products, after: products.elements.last)
-        }
-        if !targets.elements.contains(where: { Self.name(of: $0.expression) == support }) {
-            let pluginPackage = try pluginPackage(of: gameTarget, game: game)
-            let imGuiPackage: String
-            if let listed = Self.imGuiPackage(in: finder.calls) {
-                imGuiPackage = listed
-            } else {
-                imGuiPackage = Self.imGui
-                edits += try imGuiDependency(in: package, nextTo: pluginPackage)
+        if Self.element(named: development, in: products) == nil {
+            guard let product = try Self.element(named: development, in: template.array("products", of: templatePackage)) else {
+                throw template.missing("product '\(development)'")
             }
-            let target = supportTarget(game: game, pluginPackage: pluginPackage, imGuiPackage: imGuiPackage)
-            edits += insertion(of: target, into: targets, after: gameTarget)
+            edits += insertion(of: [template.text(of: product)], into: products, after: products.elements.last)
+        }
+        if Self.element(named: support, in: targets) == nil {
+            guard let target = try Self.element(named: support, in: template.array("targets", of: templatePackage)) else {
+                throw template.missing("target '\(support)'")
+            }
+            try checkDeclarations(usedBy: target, of: template)
+            try checkProducts(usedBy: target)
+            edits += try packageInsertion(for: target, into: package, from: template, templatePackage)
+            edits += insertion(of: [template.text(of: target)], into: targets, after: gameTarget)
         }
         // From the end, so an edit does not move the offset of the ones before it; of two edits at one offset the later one goes in first.
         var edited = source
@@ -68,10 +62,11 @@ struct EditorSupportManifest {
         }
     }
 
-    /// The edits that put `text` as a new element of `array`: after `element` when there is one, else between the brackets.
+    /// The edits that put `texts` as new elements of `array`: after `element` when there is one, else between the brackets.
     ///
-    /// A comma goes right after the old element and the new element after whatever else is on its line (a comment stays with its element).
-    private func insertion(of text: String, into array: ArrayExprSyntax, after element: ArrayElementSyntax?) -> [Edit] {
+    /// A comma goes right after the old element and the new elements after whatever else is on its line (a comment stays with its element).
+    private func insertion(of texts: [String], into array: ArrayExprSyntax, after element: ArrayElementSyntax?) -> [Edit] {
+        let text = texts.joined(separator: ",\n")
         guard let element else {
             let outer = lineIndent(at: array.leftSquare.positionAfterSkippingLeadingTrivia.utf8Offset)
             let inner = outer + "    "
@@ -106,93 +101,90 @@ struct EditorSupportManifest {
         return String(line.prefix { $0 == " " || $0 == "\t" })
     }
 
-    /// The `package:` of the first `.product` or `.plugin` call among `calls` that names `name`.
-    private static func package(ofProductOrPlugin name: String, in calls: [FunctionCallExprSyntax]) -> String? {
-        calls.lazy
-            .filter { string(labeled: "name", in: $0) == name }
-            .compactMap { string(labeled: "package", in: $0) }
-            .first
+    /// The source of `element`, with its further lines indented relative to its first one.
+    private func text(of element: ArrayElementSyntax) -> String {
+        let indent = lineIndent(at: element.positionAfterSkippingLeadingTrivia.utf8Offset)
+        return element.expression.trimmedDescription.replacing("\n" + indent, with: "\n")
     }
 
-    /// The name of the ImGui product, and of the package that provides it when the manifest does not say otherwise.
-    private static let imGui = "ImGui"
-
-    /// The package the manifest takes the ImGui product from: the one a target already names, else a listed package in a folder of that name.
-    private static func imGuiPackage(in calls: [FunctionCallExprSyntax]) -> String? {
-        if let named = package(ofProductOrPlugin: imGui, in: calls) {
-            return named
+    /// Throws when `target` uses a variable or function that `template` declares and this manifest does not: the copy would not compile.
+    private func checkDeclarations(usedBy target: ArrayElementSyntax, of template: EditorSupportManifest) throws {
+        let own = DeclarationFinder.names(in: Parser.parse(source: source))
+        let used = DeclarationFinder.names(in: Parser.parse(source: template.source))
+            .intersection(target.tokens(viewMode: .sourceAccurate).map(\.text))
+        if let name = used.subtracting(own).min() {
+            throw missing("declaration of \(name)")
         }
-        return calls.contains { folder(ofPackage: $0)?.name == imGui } ? imGui : nil
     }
 
-    /// The edits that list the ImGui package after the plugin package, from the same folder: the engine keeps its packages side by side.
-    private func imGuiDependency(in package: FunctionCallExprSyntax, nextTo pluginPackage: String) throws -> [Edit] {
-        guard let dependencies = package.array(labeled: "dependencies") else {
-            throw missing("the dependencies array of Package(...)")
-        }
-        for element in dependencies.elements {
-            guard let folder = element.expression.as(FunctionCallExprSyntax.self).flatMap(Self.folder(ofPackage:)), folder.name == pluginPackage else {
-                continue
+    /// Throws when this manifest takes a product or plugin that `target` uses from another package: the game would get it twice.
+    private func checkProducts(usedBy target: ArrayElementSyntax) throws {
+        let own = CallFinder.calls(in: Parser.parse(source: source)).compactMap(PackageProduct.init)
+        for product in CallFinder.calls(in: target).compactMap(PackageProduct.init) {
+            if let other = own.first(where: { $0.name == product.name && $0.package.lowercased() != product.package.lowercased() }) {
+                throw missing("product '\(product.name)' from the package '\(product.package)', it takes it from '\(other.package)'")
             }
-            return insertion(of: #".package(path: "\#(folder.parent)\#(Self.imGui)")"#, into: dependencies, after: element)
         }
-        throw missing("the path of the package '\(pluginPackage)'")
     }
 
-    /// The folder of a package dependency given by path.
-    private struct PackageFolder {
-        /// Everything before the folder's name, with the trailing slash.
-        let parent: String
-        let name: String
-    }
-
-    private static func folder(ofPackage call: FunctionCallExprSyntax) -> PackageFolder? {
-        guard let path = string(labeled: "path", in: call) else { return nil }
-        guard let slash = path.lastIndex(of: "/") else { return PackageFolder(parent: "", name: path) }
-        return PackageFolder(parent: String(path[...slash]), name: String(path[slash...].dropFirst()))
-    }
-
-    /// The package the game target takes its `FirebladeGamePlugin` from.
-    private func pluginPackage(of gameTarget: ArrayElementSyntax, game: String) throws -> String {
-        for flags in ["engineSwiftFlags", "engineLinkFlags"] where !source.contains("let \(flags)") && !source.contains("var \(flags)") {
-            throw missing("the \(flags) declaration")
+    /// The edits that list the packages `target` uses and `package` does not list, as the template lists them.
+    private func packageInsertion(
+        for target: ArrayElementSyntax,
+        into package: FunctionCallExprSyntax,
+        from template: EditorSupportManifest,
+        _ templatePackage: FunctionCallExprSyntax
+    ) throws -> [Edit] {
+        let used = Set(CallFinder.calls(in: target).compactMap(PackageProduct.init).map { $0.package.lowercased() })
+        let dependencies = try array("dependencies", of: package)
+        let unlisted = used.subtracting(dependencies.elements.compactMap(Self.packageName))
+        guard !unlisted.isEmpty else { return [] }
+        let templateDependencies = try template.array("dependencies", of: templatePackage)
+        let added = templateDependencies.elements.filter { dependency in
+            guard let name = Self.packageName(dependency) else { return false }
+            return unlisted.contains(name)
         }
-        let calls = CallFinder(viewMode: .sourceAccurate)
-        calls.walk(gameTarget)
-        let pluginName = "FirebladeGamePlugin"
-        guard let pluginPackage = Self.package(ofProductOrPlugin: pluginName, in: calls.calls) else {
-            throw missing("the \(pluginName) plugin of target '\(game)'")
+        if let name = unlisted.subtracting(added.compactMap(Self.packageName)).min() {
+            throw template.missing("package '\(name)'")
         }
-        return pluginPackage
+        return insertion(of: added.map(template.text), into: dependencies, after: dependencies.elements.last)
     }
 
-    private func supportTarget(game: String, pluginPackage: String, imGuiPackage: String) -> String {
-        """
-        .target(
-            name: "\(game)EditorSupport",
-            dependencies: [
-                "\(game)",
-                .product(name: "\(Self.imGui)", package: "\(imGuiPackage)")
-            ],
-            swiftSettings: [.unsafeFlags(engineSwiftFlags)],
-            linkerSettings: [.unsafeFlags(engineLinkFlags + ["-lFirebladeEditorSupport"])],
-            plugins: [
-                .plugin(name: "FirebladeEditorSupportPlugin", package: "\(pluginPackage)")
-            ]
-        )
-        """
+    /// The name targets use for a listed package, in lower case because SwiftPM ignores the case: its `name:`, else the last part of its
+    /// path or URL.
+    private static func packageName(_ dependency: ArrayElementSyntax) -> String? {
+        guard let call = dependency.expression.as(FunctionCallExprSyntax.self) else { return nil }
+        if let name = string(labeled: "name", in: call) {
+            return name.lowercased()
+        }
+        let location = ["path", "url"].lazy.compactMap { string(labeled: $0, in: call) }.first
+        guard let name = location?.split(separator: "/").last?.lowercased() else { return nil }
+        return name.hasSuffix(".git") ? String(name.dropLast(".git".count)) : name
+    }
+
+    /// The `Package(...)` call.
+    private func packageDeclaration() throws -> FunctionCallExprSyntax {
+        guard let package = CallFinder.calls(in: Parser.parse(source: source)).first(where: { $0.calledExpression.trimmedDescription == "Package" }) else {
+            throw missing("Package(...) declaration")
+        }
+        return package
+    }
+
+    private func array(_ label: String, of package: FunctionCallExprSyntax) throws -> ArrayExprSyntax {
+        guard let array = package.array(labeled: label) else {
+            throw missing("\(label) array of Package(...)")
+        }
+        return array
+    }
+
+    private static func element(named name: String, in array: ArrayExprSyntax) -> ArrayElementSyntax? {
+        array.elements.first { $0.expression.as(FunctionCallExprSyntax.self).flatMap { string(labeled: "name", in: $0) } == name }
     }
 
     private func missing(_ part: String) -> EditorSupportManifestError {
         .missing(part: part, path: path)
     }
 
-    /// The `name:` string of a call such as `.target(name: "Game", ...)`.
-    private static func name(of expression: ExprSyntax) -> String? {
-        expression.as(FunctionCallExprSyntax.self).flatMap { string(labeled: "name", in: $0) }
-    }
-
-    private static func string(labeled label: String, in call: FunctionCallExprSyntax) -> String? {
+    fileprivate static func string(labeled label: String, in call: FunctionCallExprSyntax) -> String? {
         call.arguments.first { $0.label?.text == label }?.expression.as(StringLiteralExprSyntax.self)?.representedLiteralValue
     }
 }
@@ -203,12 +195,57 @@ extension FunctionCallExprSyntax {
     }
 }
 
+/// A `.product(name:package:)` or `.plugin(name:package:)` of a target.
+private struct PackageProduct {
+    let name: String
+    let package: String
+
+    init?(_ call: FunctionCallExprSyntax) {
+        guard let name = EditorSupportManifest.string(labeled: "name", in: call),
+              let package = EditorSupportManifest.string(labeled: "package", in: call)
+        else { return nil }
+        self.name = name
+        self.package = package
+    }
+}
+
 /// Collects every call expression below the node it walks, outermost first.
 private final class CallFinder: SyntaxVisitor {
-    private(set) var calls: [FunctionCallExprSyntax] = []
+    private var calls: [FunctionCallExprSyntax] = []
+
+    static func calls(in node: some SyntaxProtocol) -> [FunctionCallExprSyntax] {
+        let finder = CallFinder(viewMode: .sourceAccurate)
+        finder.walk(node)
+        return finder.calls
+    }
 
     override func visit(_ node: FunctionCallExprSyntax) -> SyntaxVisitorContinueKind {
         calls.append(node)
         return .visitChildren
+    }
+}
+
+/// Collects the names of the variables and functions a manifest declares outside of functions.
+private final class DeclarationFinder: SyntaxVisitor {
+    private var names: Set<String> = []
+
+    static func names(in node: some SyntaxProtocol) -> Set<String> {
+        let finder = DeclarationFinder(viewMode: .sourceAccurate)
+        finder.walk(node)
+        return finder.names
+    }
+
+    override func visit(_ node: IdentifierPatternSyntax) -> SyntaxVisitorContinueKind {
+        names.insert(node.identifier.text)
+        return .skipChildren
+    }
+
+    override func visit(_ node: FunctionDeclSyntax) -> SyntaxVisitorContinueKind {
+        names.insert(node.name.text)
+        return .skipChildren
+    }
+
+    override func visit(_: ClosureExprSyntax) -> SyntaxVisitorContinueKind {
+        .skipChildren
     }
 }
