@@ -102,13 +102,21 @@ Problems print to standard error as `<file>:<line>:<column>: error: <message>`, 
 
 ### `add-editor-support`
 
-Adds the editor support target, its development product and the editor support plugin to a game's `Package.swift`.
+Adds the editor support target and its development product to the `Package.swift` of an older game, exactly as a new game has them.
 
 ```sh
-FirebladeEditorSupportTool add-editor-support --manifest Package.swift --game MyGame
+FirebladeEditorSupportTool add-editor-support --manifest Package.swift --game MyGame --template New/Package.swift
 ```
 
-The new target is named `<game>EditorSupport` and depends on the game and on ImGui. A manifest that does not list the ImGui package gets it from the folder that holds the plugin package. A manifest that already has them stays as it is. A manifest that does not look like the one `fireforge game new` writes is left untouched: the command names the missing part on standard error and exits non-zero.
+| Option | Meaning |
+| --- | --- |
+| `--manifest <file>` | The game's `Package.swift`, changed in place. |
+| `--game <name>` | The name of the game target. |
+| `--template <file>` | The `Package.swift` of a new game with the same name. The product `<game>Development` and the target `<game>EditorSupport` are copied from it, each only when the game lacks it. |
+
+A package that the target uses is listed as in the template when the manifest does not list it. A manifest that already has the product and the target stays as it is.
+
+The command names the problem on standard error, exits non-zero and leaves the manifest untouched when the copy would not work in it: a part of the manifest is missing, it lacks a variable that the target uses, or it takes a product of the target from another package.
 
 ---
 
